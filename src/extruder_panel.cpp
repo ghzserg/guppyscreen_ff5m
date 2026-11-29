@@ -5,6 +5,7 @@
 #include "spdlog/spdlog.h"
 
 #include <limits>
+#include <cstdlib>
 
 LV_IMG_DECLARE(spoolman_img);
 LV_IMG_DECLARE(coldpull);
@@ -99,6 +100,17 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
   spoolman_btn.disable();
 #else
   lv_obj_add_flag(nozzle_tiles.get_container(), LV_OBJ_FLAG_FLOATING);
+  lv_obj_add_event_cb(tools_btnmatrix, [](lv_event_t *e) {
+    auto *self = static_cast<ExtruderPanel *>(lv_event_get_user_data(e));
+    auto *dsc = lv_event_get_draw_part_dsc(e);
+    if (dsc->part != LV_PART_ITEMS || dsc->id >= 4 || !dsc->rect_dsc) return;
+    const uint32_t color = self->channel_colors[dsc->id];
+    if (color > 0xFFFFFF) return;
+    dsc->rect_dsc->border_color = lv_color_hex(color);
+    dsc->rect_dsc->border_side = LV_BORDER_SIDE_BOTTOM;
+    dsc->rect_dsc->border_width = SensorContainer::stripe_width();
+    dsc->rect_dsc->border_opa = LV_OPA_COVER;
+  }, LV_EVENT_DRAW_PART_BEGIN, this);
 #endif
 
   static lv_coord_t grid_main_row_dsc[] = {
@@ -179,6 +191,11 @@ void ExtruderPanel::consume(json& j) {
      }
    }
 
+#ifdef GUPPY_FF5M
+   if (total_tools > 1 && !nozzle_tiles.selectable())
+     update_channel_colors(state->get_data_copy("/printer_state/zmod_color/slots"_json_pointer));
+#endif
+
    // Синхронизируем начальный инструмент при открытии экрана
    auto v_active = state->get_data("/printer_state/zmod_color/active_tool_id"_json_pointer);
    if (!v_active.is_null()) {
@@ -231,6 +248,8 @@ void ExtruderPanel::consume(json& j) {
   if (!nozzle_tiles.empty()) {
     // У AD5X одно сопло: подпись показывает подтверждённый принтером канал.
     if (total_tools > 1 && !nozzle_tiles.selectable()) {
+      if (j.contains("/params/0/zmod_color/slots"_json_pointer))
+        update_channel_colors(j.at("/params/0/zmod_color/slots"_json_pointer));
       if (auto *tile = nozzle_tiles.tile(0)) {
         const int tool = last_rendered_tool_id;
         tile->set_name(tool >= 0 && tool < total_tools && tool < 4
@@ -391,6 +410,39 @@ void ExtruderPanel::enable_actions(bool tool_in_head) {
 }
 
 #ifdef GUPPY_FF5M
+
+void ExtruderPanel::update_channel_colors(const json &slots) {
+  if (!slots.is_array()) return;
+  uint32_t colors[4] = {0x1000000, 0x1000000, 0x1000000, 0x1000000};
+  for (const auto &slot : slots) {
+    if (!slot.is_object()) continue;
+    auto id = slot.find("ID");
+    if (id == slot.end()) continue;
+    int number = 0;
+    if (id->is_number_integer()) number = id->get<int>();
+    else if (id->is_string()) {
+      const auto &s = id->get_ref<const std::string &>();
+      if (s.size() == 1 && s[0] >= '1' && s[0] <= '4') number = s[0] - '0';
+    }
+    if (number < 1 || number > 4) continue;
+    auto present = slot.find("hasFilament");
+    if (present != slot.end() && present->is_boolean() && !present->get<bool>()) continue;
+    auto value = slot.find("HEX");
+    if (value == slot.end()) value = slot.find("Color");
+    if (value == slot.end() || !value->is_string()) continue;
+    const auto &hex = value->get_ref<const std::string &>();
+    const size_t start = hex.size() == 7 && hex[0] == '#' ? 1 : 0;
+    if (hex.size() - start == 6 && hex.find_first_not_of("0123456789abcdefABCDEF", start) == std::string::npos)
+      colors[number - 1] = std::strtoul(hex.c_str() + start, nullptr, 16);
+  }
+  bool changed = false;
+  for (int i = 0; i < 4; ++i) {
+    if (channel_colors[i] == colors[i]) continue;
+    channel_colors[i] = colors[i];
+    changed = true;
+  }
+  if (changed) lv_obj_invalidate(tools_btnmatrix);
+}
 
 void ExtruderPanel::create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &nozzles, lv_coord_t left, lv_coord_t top) {
   lv_obj_align(nozzle_tiles.get_container(), LV_ALIGN_TOP_LEFT, left, top);  // where Home's are

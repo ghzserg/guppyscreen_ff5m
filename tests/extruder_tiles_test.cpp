@@ -256,6 +256,62 @@ TEST_CASE("AD5X nozzle label follows the confirmed channel while keeping the sam
   }
 }
 
+TEST_CASE("AD5X channel stripes follow filament colors without changing button backgrounds") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+
+  lv_obj_t *matrix = nullptr;
+  for (auto *obj : ui::btnmatrices("T0")) {
+    if (ui::is_shown(obj)) {
+      matrix = obj;
+      break;
+    }
+  }
+  REQUIRE(matrix != nullptr);
+  moonraker.push_status({{"zmod_color", {{"slots", json::array({
+    {{"ID", "1"}, {"HEX", "FFFFFF"}, {"hasFilament", true}},
+    {{"ID", 2}, {"HEX", "#000000"}, {"hasFilament", true}},
+    {{"ID", "3"}, {"HEX", "FF0000"}, {"hasFilament", false}},
+    {{"ID", "4"}, {"Color", "12AB34"}, {"hasFilament", true}}
+  })}}}});
+  app::settle(moonraker);
+  {
+    std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+    const uint32_t expected[] = {0xFFFFFF, 0x000000, 0x1000000, 0x12AB34};
+    for (uint32_t i = 0; i < 4; ++i) {
+      lv_draw_rect_dsc_t rect;
+      lv_draw_rect_dsc_init(&rect);
+      rect.border_width = 0;
+      rect.bg_color = lv_color_hex(0xABCDEF);
+      lv_obj_draw_part_dsc_t part{};
+      part.part = LV_PART_ITEMS;
+      part.id = i;
+      part.rect_dsc = &rect;
+      lv_event_send(matrix, LV_EVENT_DRAW_PART_BEGIN, &part);
+      CHECK(lv_color_to32(rect.bg_color) == lv_color_to32(lv_color_hex(0xABCDEF)));
+      if (expected[i] > 0xFFFFFF) {
+        CHECK(rect.border_width == 0);
+      } else {
+        CHECK(rect.border_width == SensorContainer::stripe_width());
+        CHECK(rect.border_side == LV_BORDER_SIDE_BOTTOM);
+        CHECK(lv_color_to32(rect.border_color) == lv_color_to32(lv_color_hex(expected[i])));
+      }
+    }
+  }
+  moonraker.push_status({{"zmod_color", {{"slots", json::array()}}}});
+  app::settle(moonraker);
+  std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+  lv_draw_rect_dsc_t rect;
+  lv_draw_rect_dsc_init(&rect);
+  rect.border_width = 0;
+  lv_obj_draw_part_dsc_t part{};
+  part.part = LV_PART_ITEMS;
+  part.id = 0;
+  part.rect_dsc = &rect;
+  lv_event_send(matrix, LV_EVENT_DRAW_PART_BEGIN, &part);
+  CHECK(rect.border_width == 0);
+}
+
 TEST_CASE("AD5X channel buttons match the nozzle tile and stay above the actions") {
   FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
   open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
