@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <mutex>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -345,6 +346,75 @@ TEST_CASE("C5 Pro PID follows Home filament stripes and chart color setting") {
   CHECK(name_color("T2") == theme_color);
   CHECK(empty_stripe());
   CHECK(pid_chart_colours(tile("T2")).at(0) == lv_color_to32(lv_color_hex(0x654321)));
+}
+
+// Сравниваем реальные цвета и прозрачность полосок на всех трёх экранах.
+TEST_CASE("C5 Pro nozzle tiles look the same on Home Extrude and PID in both color modes") {
+  FakeMoonraker moonraker(app::fixture("c5pro_basic.json"));
+  auto config = app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro");
+  config["use_filament_colors"] = false;
+  app::start(moonraker, config);
+  app::wait_ready(moonraker);
+
+  auto styles = [] {
+    std::vector<std::tuple<uint32_t, uint32_t, lv_opa_t>> result;
+    for (const char *name : {"T0", "T1", "T2", "T3"}) {
+      auto *label = ui::find_label(name);
+      REQUIRE(label != nullptr);
+      std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+      auto *obj = lv_obj_get_parent(label);
+      result.emplace_back(lv_color_to32(lv_obj_get_style_text_color(label, 0)),
+                          lv_color_to32(lv_obj_get_style_border_color(obj, 0)),
+                          lv_obj_get_style_border_opa(obj, 0));
+    }
+    return result;
+  };
+  auto compare_screens = [&] {
+    ui::tap_tab(Nav::HOME);
+    auto home = styles();
+    ui::tap_label("Extrude");
+    moonraker.push_status({{"extruder", {{"temperature", 30.0}}}});
+    app::settle(moonraker);
+    CHECK(styles() == home);
+    open_pid(moonraker);
+    CHECK(styles() == home);
+  };
+  compare_screens();
+  moonraker.push_status({{"zmod_color", {{"slots", json::array({
+    {{"ID", "1"}, {"HEX", "12AB34"}, {"hasFilament", true}},
+    {{"ID", "2"}, {"HEX", "FF0000"}, {"hasFilament", false}},
+    {{"ID", "3"}, {"HEX", "ABCDEF"}, {"hasFilament", true}},
+    {{"ID", "4"}, {"HEX", "000000"}, {"hasFilament", true}}
+  })}}}});
+  app::settle(moonraker);
+  compare_screens();
+
+  ui::tap_tab(Nav::SETTINGS);
+  ui::tap_label("System");
+  auto *label = ui::find_label("Filament colors");
+  REQUIRE(label != nullptr);
+  lv_obj_t *toggle;
+  {
+    std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+    toggle = ui::find_in(lv_obj_get_parent(label), &lv_switch_class);
+    REQUIRE(toggle != nullptr);
+  }
+  ui::tap(toggle);
+  compare_screens();
+
+  moonraker.push_status({{"zmod_color", {{"slots", json::array({
+    {{"ID", "1"}, {"HEX", "654321"}, {"hasFilament", true}},
+    {{"ID", "2"}, {"HEX", "FFFFFF"}, {"hasFilament", true}},
+    {{"ID", "3"}, {"hasFilament", false}}
+  })}}}});
+  app::settle(moonraker);
+  compare_screens();
+
+  ui::tap_tab(Nav::SETTINGS);
+  ui::tap_label("System");
+  ui::tap(toggle);
+  compare_screens();
+  CHECK(moonraker.gcodes().empty());
 }
 
 // При наличии weightValue доступны все три управления независимо от имени профиля.

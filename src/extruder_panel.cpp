@@ -444,6 +444,19 @@ void ExtruderPanel::update_channel_colors(const json &slots) {
   if (changed) lv_obj_invalidate(tools_btnmatrix);
 }
 
+void ExtruderPanel::update_filament_color(int tool, lv_color_t color, lv_opa_t opacity, bool enabled) {
+  if (!nozzle_tiles.selectable()) return;
+  auto *tile = nozzle_tiles.tile(tool);
+  if (!tile) return;
+  const lv_color_t &configured = nozzle_tiles.nozzle(tool)->color;
+  auto *obj = tile->get_sensor();
+  if (lv_color_to32(lv_obj_get_style_border_color(obj, LV_PART_MAIN)) != lv_color_to32(color))
+    lv_obj_set_style_border_color(obj, color, LV_PART_MAIN);
+  if (lv_obj_get_style_border_opa(obj, LV_PART_MAIN) != opacity)
+    lv_obj_set_style_border_opa(obj, opacity, LV_PART_MAIN);
+  tile->set_name_colored(!enabled, &configured);
+}
+
 void ExtruderPanel::create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &nozzles, lv_coord_t left, lv_coord_t top) {
   lv_obj_align(nozzle_tiles.get_container(), LV_ALIGN_TOP_LEFT, left, top);  // where Home's are
   // При выборе сопла сразу переключаем инструмент; во время печати выбор запрещён.
@@ -475,6 +488,10 @@ void ExtruderPanel::create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &
     lv_obj_align(tools_btnmatrix, LV_ALIGN_TOP_LEFT, left + width + gap, top);
   }
   if (nozzle_tiles.selectable()) {
+    if (!Config::get_instance()->get<bool>("/use_filament_colors")) {
+      for (const auto &nozzle : nozzles)
+        nozzle_tiles.tile(nozzle.tool)->set_name_colored(true, &nozzle.color);
+    }
     lv_obj_add_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
     remove_tool_tile = lv_obj_create(nozzle_tiles.get_container());
     lv_obj_set_size(remove_tool_tile, SensorContainer::tile_width(),

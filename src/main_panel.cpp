@@ -488,6 +488,7 @@ void MainPanel::update_filament_colors(const json &slots) {
     if (lv_obj_get_style_border_opa(tile, LV_PART_MAIN) != opacity)
       lv_obj_set_style_border_opa(tile, opacity, LV_PART_MAIN);
     print_status_panel.get_pid_panel().update_filament_color(tool, color, opacity, enabled);
+    extruder_panel.update_filament_color(tool, color, opacity, enabled);
   }
 }
 #endif
