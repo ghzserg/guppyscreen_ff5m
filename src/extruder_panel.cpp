@@ -15,7 +15,7 @@ LV_IMG_DECLARE(retract_img);
 LV_IMG_DECLARE(color_img);
 LV_IMG_DECLARE(extruder);
 LV_IMG_DECLARE(cooldown_img);
-LV_FONT_DECLARE(notosemi_16);
+LV_FONT_DECLARE(notosemi_20);
 
 ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
                              std::mutex &lock,
@@ -501,7 +501,8 @@ void ExtruderPanel::create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &
 
     lv_obj_t *label = lv_label_create(remove_tool_tile);
     lv_label_set_text(label, _("Remove"));
-    lv_obj_set_style_text_font(label, &notosemi_16, 0);
+    lv_obj_set_style_text_font(label, &notosemi_20, 0);
+    lv_obj_set_style_text_letter_space(label, -2, 0);
     lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
     lv_obj_add_event_cb(remove_tool_tile, &ExtruderPanel::_handle_callback, LV_EVENT_SHORT_CLICKED, this);
   }
