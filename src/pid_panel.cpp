@@ -64,7 +64,11 @@ PidPanel::PidPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_style_pad_row(temp_cont, SensorContainer::tile_gap(), 0);
   lv_obj_set_style_pad_column(temp_cont, SensorContainer::tile_gap(), 0);
 #endif
+#ifdef GUPPY_FF5M
+  lv_obj_set_grid_cell(temp_cont, LV_GRID_ALIGN_START, 0, 2, LV_GRID_ALIGN_STRETCH, 0, 2);
+#else
   lv_obj_set_grid_cell(temp_cont, LV_GRID_ALIGN_START, 0, 2, LV_GRID_ALIGN_START, 0, 2);
+#endif
 
   extruder_temp.update_target(245);
   heater_bed_temp.update_target(80);
@@ -85,7 +89,13 @@ PidPanel::PidPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_style_pad_column(tools_btnmatrix, 10, 0);
   lv_obj_set_style_pad_all(tools_btnmatrix, 2, 0);
 
+#ifdef GUPPY_FF5M
+  // Два компактных ряда плиток и кнопок, остальная высота — графику.
+  const lv_coord_t action_row = 106 * lv_disp_get_physical_ver_res(NULL) / 480;
+  static lv_coord_t grid_main_row_dsc[] = {action_row, action_row, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+#else
   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+#endif
   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
       LV_GRID_TEMPLATE_LAST};
 
@@ -234,8 +244,12 @@ void PidPanel::create_chart() {
 
 #ifdef GUPPY_FF5M
   SensorContainer::style_chart(temp_chart, 350);  // как на Home, диапазон выше
-  // Вровень с плитками: их сдвигает отступ temp_cont (create_nozzle_tiles).
-  lv_obj_set_style_translate_x(temp_chart, lv_obj_get_style_pad_left(temp_cont, 0), 0);
+  // Вровень с плитками слева, такой же отступ справа. График занимает весь нижний ряд.
+  const lv_coord_t inset = lv_obj_get_style_pad_left(temp_cont, 0);
+  lv_obj_set_width(temp_chart, lv_obj_get_content_width(cont) - 2 * inset);
+  lv_obj_set_style_translate_x(temp_chart, inset, 0);
+  lv_obj_set_grid_cell(temp_chart, LV_GRID_ALIGN_START, 0, 4, LV_GRID_ALIGN_STRETCH, 2, 1);
+  lv_obj_update_layout(cont);
 #else
   lv_chart_set_div_line_count(temp_chart, 3, 8);
 #endif
