@@ -343,7 +343,8 @@
         "temperature": 0.0
       },
       "zmod_color": {
-        "total_tools": 4,
+        "total_tools": 1,
+        "color_limit": 4,
         "active_tool_id": 0
       }
     }

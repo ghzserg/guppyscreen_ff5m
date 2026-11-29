@@ -4,6 +4,7 @@
 #include "config.h"
 #include "spdlog/spdlog.h"
 
+#include <algorithm>
 #include <limits>
 #include <cstdlib>
 
@@ -168,88 +169,83 @@ void ExtruderPanel::enable_spoolman() {
 void ExtruderPanel::consume(json& j) {
   std::lock_guard<std::mutex> lock(lv_lock);
 
-  static int last_rendered_tool_id = -99;
-  static int last_rendered_target = -99;
-  static int last_rendered_value = -99;
-  static bool dump_done = false;
+  const bool initial = j.contains("/result/status"_json_pointer);
+  const json &status = initial ? j.at("/result/status"_json_pointer) : j["/params/0"_json_pointer];
+  const auto total = status.find("zmod_color");
+  if (initial) {
+    total_tools = 1;
+    active_tool_id = 0;
+    last_rendered_tool_id = last_rendered_target = last_rendered_value = -99;
+  }
 
-  if (!dump_done) { // Init
-   dump_done = true;
-   State *state = State::get_instance();
-
-   auto v_tools = state->get_data("/printer_state/zmod_color/total_tools"_json_pointer);
-   if (!v_tools.is_null()) {
-     total_tools = v_tools.template get<int>();
-     bool tiles = false;
+  if (initial || (total != status.end() && total->is_object())) {
+    bool tools_changed = initial;
+    bool active_changed = initial;
+    if (total != status.end() && total->is_object()) {
+      auto count = total->find("total_tools");
 #ifdef GUPPY_FF5M
-     tiles = nozzle_tiles.selectable();  // the tiles select the nozzle
+      // AD5X: total_tools — число сопел, color_limit — число каналов IFS.
+      auto channels = total->find("color_limit");
+      if (!nozzle_tiles.selectable() && channels != total->end() && channels->is_number_integer()) {
+        total_tools = std::clamp(channels->get<int>(), 1, 4);
+        tools_changed = true;
+      } else if (count != total->end() && count->is_number_integer()) {
+        auto limit = State::get_instance()->get_data_copy("/printer_state/zmod_color/color_limit"_json_pointer);
+        total_tools = !nozzle_tiles.selectable() && limit.is_number_integer()
+            ? std::clamp(limit.get<int>(), 1, 4) : count->get<int>();
+        tools_changed = true;
+      }
+#else
+      if (count != total->end() && count->is_number_integer()) {
+        total_tools = count->get<int>();
+        tools_changed = true;
+      }
 #endif
-     if (total_tools > 1 && !tiles) {
-         lv_obj_clear_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
-     } else {
-         lv_obj_add_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
-     }
-   }
+      auto active = total->find("active_tool_id");
+      if (active != total->end() && active->is_number_integer()) {
+        active_tool_id = active->get<int>();
+        active_changed = true;
+      }
+    }
 
+    if (tools_changed) {
+      bool tiles = false;
 #ifdef GUPPY_FF5M
-   if (total_tools > 1 && !nozzle_tiles.selectable())
-     update_channel_colors(state->get_data_copy("/printer_state/zmod_color/slots"_json_pointer));
+      tiles = nozzle_tiles.selectable();
 #endif
-
-   // Синхронизируем начальный инструмент при открытии экрана
-   auto v_active = state->get_data("/printer_state/zmod_color/active_tool_id"_json_pointer);
-   if (!v_active.is_null()) {
-     int klipper_tool_id = v_active.template get<int>();
-     active_tool_id = klipper_tool_id;
+      if (total_tools > 1 && !tiles)
+        lv_obj_clear_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
+      else
+        lv_obj_add_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (active_changed || tools_changed) {
+      const bool valid = active_tool_id >= 0 && active_tool_id < total_tools;
+      const int confirmed = valid ? active_tool_id : -99;
 #ifdef GUPPY_FF5M
-     nozzle_tiles.show_selected(active_tool_id);
+      nozzle_tiles.show_selected(active_tool_id);
 #endif
-     if (active_tool_id >= 0 && active_tool_id < total_tools) {
-         last_rendered_tool_id = active_tool_id;
-         lv_btnmatrix_set_btn_ctrl(tools_btnmatrix, active_tool_id, LV_BTNMATRIX_CTRL_CHECKED);
-         enable_actions(true);
-     } else {
-         lv_btnmatrix_clear_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_CHECKED);
-         enable_actions(false);
-     }
-   }
-  } // End Init
-
-  auto zmod_active = j["/params/0/zmod_color/active_tool_id"_json_pointer];
-  if (!zmod_active.is_null()) {
-    int klipper_tool_id = zmod_active.template get<int>();
-#ifdef GUPPY_FF5M
-    // A tool change on the printer replaces the picked nozzle.
-    if (klipper_tool_id != active_tool_id) nozzle_tiles.show_selected(klipper_tool_id);
-#endif
-    active_tool_id = klipper_tool_id;
-
-    if (klipper_tool_id >= 0 && klipper_tool_id < total_tools) {
-        if (active_tool_id != last_rendered_tool_id) {
-            last_rendered_target = -99;
-            last_rendered_value = -99;
-            last_rendered_tool_id = active_tool_id;
-        }
+      if (confirmed != last_rendered_tool_id) {
+        last_rendered_target = last_rendered_value = -99;
+        last_rendered_tool_id = confirmed;
+      }
+      if (valid && active_tool_id < 4)
         lv_btnmatrix_set_btn_ctrl(tools_btnmatrix, active_tool_id, LV_BTNMATRIX_CTRL_CHECKED);
-        enable_actions(true);
-    } else {
-        last_rendered_target = -99;
-        last_rendered_value = -99;
-        last_rendered_tool_id = -99;
-
+      else
         lv_btnmatrix_clear_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_CHECKED);
-        enable_actions(false);
+      enable_actions(valid);
     }
   }
 
 #ifdef GUPPY_FF5M
-  if (remove_tool_tile && j.contains("/params/0/print_stats/state"_json_pointer))
+  if (remove_tool_tile && status.contains("/print_stats/state"_json_pointer))
     enable_actions(active_tool_id >= 0 && active_tool_id < total_tools);
   if (!nozzle_tiles.empty()) {
     // У AD5X одно сопло: подпись показывает подтверждённый принтером канал.
     if (total_tools > 1 && !nozzle_tiles.selectable()) {
-      if (j.contains("/params/0/zmod_color/slots"_json_pointer))
-        update_channel_colors(j.at("/params/0/zmod_color/slots"_json_pointer));
+      if (status.contains("/zmod_color/slots"_json_pointer))
+        update_channel_colors(status.at("/zmod_color/slots"_json_pointer));
+      else if (initial)
+        update_channel_colors(json::array());
       if (auto *tile = nozzle_tiles.tile(0)) {
         const int tool = last_rendered_tool_id;
         tile->set_name(tool >= 0 && tool < total_tools && tool < 4
@@ -264,7 +260,8 @@ void ExtruderPanel::consume(json& j) {
   int effective_id = (active_tool_id >= 0) ? active_tool_id : 0;
   std::string ext_name = "extruder" + (effective_id > 0 ? std::to_string(effective_id) : "");
 
-  auto target_value = j[json::json_pointer("/params/0/" + ext_name + "/target")];
+  const auto heater = status.find(ext_name);
+  auto target_value = heater != status.end() && heater->is_object() ? heater->value("target", json()) : json();
   if (target_value.is_null() && last_rendered_target == -99) {
     target_value = State::get_instance()->get_data(json::json_pointer("/printer_state/" + ext_name + "/target"));
   }
@@ -277,7 +274,7 @@ void ExtruderPanel::consume(json& j) {
     }
   }
 
-  auto temp_value = j[json::json_pointer("/params/0/" + ext_name + "/temperature")];
+  auto temp_value = heater != status.end() && heater->is_object() ? heater->value("temperature", json()) : json();
   if (temp_value.is_null() && last_rendered_value == -99) {
     temp_value = State::get_instance()->get_data(json::json_pointer("/printer_state/" + ext_name + "/temperature"));
   }

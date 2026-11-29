@@ -55,6 +55,9 @@ class ExtruderPanel : public NotifyConsumer {
   lv_obj_t *tools_btnmatrix;
   int active_tool_id;
   int total_tools;
+  int last_rendered_tool_id = -99;
+  int last_rendered_target = -99;
+  int last_rendered_value = -99;
   ButtonContainer load_btn;
   ButtonContainer retract_btn;
   ButtonContainer code_btn;
