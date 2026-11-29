@@ -123,6 +123,7 @@ PrinterTunePanel& MainPanel::get_tune_panel() {
 }
 
 void MainPanel::init(json &j) {
+  extruder_panel.consume(j);
   std::lock_guard<std::mutex> lock(lv_lock);
 #ifdef GUPPY_FF5M
   // Экструдеры уже известны: верх шкалы по умолчанию зависит от их числа (C5).

@@ -117,6 +117,7 @@ void NozzleTiles::update(const json &j, bool targets) {
   const json *params = nullptr;
   auto p = j.find("params");
   if (p != j.end() && p->is_array() && !p->empty()) params = &(*p)[0];
+  else if (j.contains("/result/status"_json_pointer)) params = &j.at("/result/status"_json_pointer);
   auto field = [&](const std::string &id, const char *name) -> json {
     if (params != nullptr) {
       auto obj = params->find(id);

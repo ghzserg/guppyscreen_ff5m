@@ -239,6 +239,24 @@ TEST_CASE("the AD5X extruder screen shows its nozzle's tile and keeps the T0-T3 
   CHECK(ui::find_label("Remove") == nullptr);
 }
 
+TEST_CASE("AD5X restores channel buttons when IFS status arrives after startup") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  auto subscription = moonraker.result("printer.objects.subscribe");
+  subscription["status"].erase("zmod_color");
+  moonraker.set_result("printer.objects.subscribe", subscription);
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+  CHECK_FALSE(tools_buttons_visible());
+
+  moonraker.push_status({{"zmod_color", {{"total_tools", 1}, {"color_limit", 4},
+                                       {"active_tool_id", 2}}}});
+  app::settle(moonraker);
+  CHECK(tools_buttons_visible());
+  CHECK(ui::find_label("T2") != nullptr);
+  ui::tap_label("Load");
+  REQUIRE(app::wait_until([&] { return !moonraker.gcodes().empty(); }));
+  CHECK(moonraker.gcodes().back().rfind("LOAD_FILAMENT T=2 ", 0) == 0);
+}
+
 TEST_CASE("AD5X nozzle label follows the confirmed channel while keeping the same heater") {
   FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
   open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
