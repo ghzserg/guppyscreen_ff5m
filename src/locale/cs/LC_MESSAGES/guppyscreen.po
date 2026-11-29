@@ -176,7 +176,7 @@ msgstr ""
 
 #: ../sysinfo_panel.cpp:220
 msgid "Emergency stop confirmation"
-msgstr "Potvrzení nouzového zastavení"
+msgstr "Potvrdit nouz. zastavení"
 
 #: ../belts_calibration_panel.cpp:37
 msgid "Excitate"
