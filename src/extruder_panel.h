@@ -51,8 +51,6 @@ class ExtruderPanel : public NotifyConsumer {
   Selector temp_selector;
   Selector length_selector;
   Selector speed_selector;
-  lv_obj_t *rightside_btns_cont;
-  lv_obj_t *leftside_btns_cont;
   lv_obj_t *tools_btnmatrix;
   int active_tool_id;
   int total_tools;
