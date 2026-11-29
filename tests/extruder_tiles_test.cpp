@@ -13,6 +13,7 @@
 
 #include "guppyscreen.h"
 #include "nav.h"
+#include "sensor_container.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -238,6 +239,114 @@ TEST_CASE("the AD5X extruder screen shows its nozzle's tile and keeps the T0-T3 
   CHECK(ui::find_label("Remove") == nullptr);
 }
 
+TEST_CASE("AD5X nozzle label follows the confirmed channel while keeping the same heater") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+  auto *nozzle = tile("T0");
+  const int channels[] = {1, 2, 3, -1, 0};
+  const char *names[] = {"T1", "T2", "T3", "T-", "T0"};
+  for (int i = 0; i < 5; ++i) {
+    moonraker.push_status({{"zmod_color", {{"active_tool_id", channels[i]}}},
+                           {"extruder", {{"temperature", 187.0 + i}, {"target", 250.0}}}});
+    app::settle(moonraker);
+    CHECK(tile(names[i]) == nozzle);
+    const auto values = ui::row_texts(names[i]);
+    CHECK(std::find(values.begin(), values.end(), std::to_string(187 + i)) != values.end());
+    CHECK(std::find(values.begin(), values.end(), "250") != values.end());
+  }
+}
+
+TEST_CASE("AD5X channel stripes follow filament colors without changing button backgrounds") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+
+  lv_obj_t *matrix = nullptr;
+  for (auto *obj : ui::btnmatrices("T0")) {
+    if (ui::is_shown(obj)) {
+      matrix = obj;
+      break;
+    }
+  }
+  REQUIRE(matrix != nullptr);
+  moonraker.push_status({{"zmod_color", {{"slots", json::array({
+    {{"ID", "1"}, {"HEX", "FFFFFF"}, {"hasFilament", true}},
+    {{"ID", 2}, {"HEX", "#000000"}, {"hasFilament", true}},
+    {{"ID", "3"}, {"HEX", "FF0000"}, {"hasFilament", false}},
+    {{"ID", "4"}, {"Color", "12AB34"}, {"hasFilament", true}}
+  })}}}});
+  app::settle(moonraker);
+  {
+    std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+    const uint32_t expected[] = {0xFFFFFF, 0x000000, 0x1000000, 0x12AB34};
+    for (uint32_t i = 0; i < 4; ++i) {
+      lv_draw_rect_dsc_t rect;
+      lv_draw_rect_dsc_init(&rect);
+      rect.border_width = 0;
+      rect.bg_color = lv_color_hex(0xABCDEF);
+      lv_obj_draw_part_dsc_t part{};
+      part.part = LV_PART_ITEMS;
+      part.id = i;
+      part.rect_dsc = &rect;
+      lv_event_send(matrix, LV_EVENT_DRAW_PART_BEGIN, &part);
+      CHECK(lv_color_to32(rect.bg_color) == lv_color_to32(lv_color_hex(0xABCDEF)));
+      if (expected[i] > 0xFFFFFF) {
+        CHECK(rect.border_width == 0);
+      } else {
+        CHECK(rect.border_width == SensorContainer::stripe_width());
+        CHECK(static_cast<int>(rect.border_side) == LV_BORDER_SIDE_BOTTOM);
+        CHECK(lv_color_to32(rect.border_color) == lv_color_to32(lv_color_hex(expected[i])));
+      }
+    }
+  }
+  moonraker.push_status({{"zmod_color", {{"slots", json::array()}}}});
+  app::settle(moonraker);
+  std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+  lv_draw_rect_dsc_t rect;
+  lv_draw_rect_dsc_init(&rect);
+  rect.border_width = 0;
+  lv_obj_draw_part_dsc_t part{};
+  part.part = LV_PART_ITEMS;
+  part.id = 0;
+  part.rect_dsc = &rect;
+  lv_event_send(matrix, LV_EVENT_DRAW_PART_BEGIN, &part);
+  CHECK(rect.border_width == 0);
+}
+
+TEST_CASE("AD5X channel buttons match the nozzle tile and stay above the actions") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+
+  auto *matrix = static_cast<lv_obj_t *>(nullptr);
+  for (auto *obj : ui::btnmatrices("T0")) {
+    if (ui::is_shown(obj)) {
+      matrix = obj;
+      break;
+    }
+  }
+  REQUIRE(matrix != nullptr);
+  const auto nozzle = ui::coords(tile("T0"));
+  const auto channels = ui::coords(matrix);
+  const auto width = lv_area_get_width(&nozzle);
+  const auto gap = SensorContainer::tile_gap();
+  CHECK(channels.x1 == nozzle.x2 + 1 + gap);
+  CHECK(channels.y1 == nozzle.y1);
+  CHECK(channels.y2 == nozzle.y2);
+  CHECK(lv_area_get_width(&channels) == 4 * width + 3 * gap);
+  CHECK(channels.x2 < 800);
+
+  for (const char *name : {"Load", "Unload", "COLOR", "Cool down", "Spoolman", "ColdPull"}) {
+    auto *obj = ui::label_container(name);
+    REQUIRE(obj != nullptr);
+    CHECK(ui::coords(obj).y1 > channels.y2);
+  }
+
+  // Нажимаем именно на центр T2, а не на матрицу целиком.
+  ui::tap_at(channels.x1 + 2 * (width + gap) + width / 2,
+             (channels.y1 + channels.y2) / 2);
+  REQUIRE(app::wait_until([&] { return !moonraker.gcodes().empty(); }));
+  CHECK(moonraker.gcodes().back() == "_T_USE T=2");
+}
+
 TEST_CASE("the AD5M nozzle tile on the extruder screen is not selectable") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   open_extruder_screen(moonraker);
@@ -341,7 +450,7 @@ TEST_CASE("a tap on the AD5X nozzle with no channel active keeps Load off") {
   moonraker.push_status({{"zmod_color", {{"active_tool_id", -1}}}});
   app::settle(moonraker);
 
-  ui::tap(tile("T0"));
+  ui::tap(tile("T-"));
   ui::tap_label("Load");
   app::settle(moonraker);
   CHECK(moonraker.gcodes().empty());
