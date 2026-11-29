@@ -107,7 +107,8 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
 
-  lv_obj_clear_flag(left_cont, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(left_cont, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(left_cont, LV_SCROLLBAR_MODE_AUTO);
   lv_obj_set_size(left_cont, LV_PCT(60), LV_PCT(100));
   lv_obj_set_flex_flow(left_cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(left_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -122,8 +123,13 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_size(disp_sleep_cont, LV_PCT(100), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(disp_sleep_cont, 0, 0);
   lv_label_set_text(l, _("Screen off") /* "Отключение экрана" */);
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(display_sleep_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(disp_sleep_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(disp_sleep_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(disp_sleep_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(display_sleep_dd, LV_PCT(35));
   lv_dropdown_set_options(display_sleep_dd,
                           "None\n"
                           "5m\n"
@@ -150,8 +156,13 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_size(disp_brightness_cont, LV_PCT(100), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(disp_brightness_cont, 0, 0);
   lv_label_set_text(l2, _("Brightness") /* "Яркость дисплея" */);
-  lv_obj_align(l2, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(disp_brightness_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(disp_brightness_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(disp_brightness_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(disp_brightness_cont, 8, 0);
+  lv_obj_move_to_index(l2, 0);
+  lv_obj_set_flex_grow(l2, 1);
+  lv_label_set_long_mode(l2, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(disp_brightness_dd, LV_PCT(35));
   lv_dropdown_set_options(disp_brightness_dd,
                           "10\n"
                           "20\n"
@@ -177,8 +188,13 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_style_pad_all(ll_cont, 0, 0);
   l = lv_label_create(ll_cont);
   lv_label_set_text(l, _("Log level") /* "Уровень логирования" */);
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(loglevel_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(ll_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(ll_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(ll_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(loglevel_dd, LV_PCT(35));
 
   lv_dropdown_set_options(loglevel_dd, fmt::format("{}", fmt::join(log_levels, "\n")).c_str());
 
@@ -203,8 +219,12 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
 
   l = lv_label_create(estop_toggle_cont);
   lv_label_set_text(l, _("Emergency stop confirmation") /* "Подтверждение аварийной остановки" */);
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(prompt_estop_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(estop_toggle_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(estop_toggle_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(estop_toggle_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
 
   v = conf->get_json("/prompt_emergency_stop");
   if (!v.is_null()) {
@@ -224,8 +244,12 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_style_pad_all(exclude_toggle_cont, 0, 0);
   l = lv_label_create(exclude_toggle_cont);
   lv_label_set_text(l, _("Object exclusion confirmation"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(prompt_exclude_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(exclude_toggle_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(exclude_toggle_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(exclude_toggle_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
   if (conf->get<bool>("/prompt_exclude_object"))
     lv_obj_add_state(prompt_exclude_toggle, LV_STATE_CHECKED);
   lv_obj_add_event_cb(prompt_exclude_toggle, &SysInfoPanel::_handle_callback,
@@ -236,8 +260,12 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_style_pad_all(clock_toggle_cont, 0, 0);
   l = lv_label_create(clock_toggle_cont);
   lv_label_set_text(l, _("Clock") /* "Часы" */);
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(clock_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(clock_toggle_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(clock_toggle_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(clock_toggle_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
   if (conf->get<bool>("/show_clock")) lv_obj_add_state(clock_toggle, LV_STATE_CHECKED);
   lv_obj_add_event_cb(clock_toggle, &SysInfoPanel::_handle_callback,
                       LV_EVENT_VALUE_CHANGED, this);
@@ -246,8 +274,12 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_style_pad_all(filament_colors_cont, 0, 0);
   l = lv_label_create(filament_colors_cont);
   lv_label_set_text(l, _("Filament colors"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(filament_colors_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(filament_colors_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(filament_colors_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(filament_colors_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
   if (conf->get<bool>("/use_filament_colors")) lv_obj_add_state(filament_colors_toggle, LV_STATE_CHECKED);
   lv_obj_add_event_cb(filament_colors_toggle, &SysInfoPanel::_handle_callback,
                       LV_EVENT_VALUE_CHANGED, this);
@@ -257,8 +289,13 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_set_style_pad_all(chart_max_cont, 0, 0);
   l = lv_label_create(chart_max_cont);
   lv_label_set_text(l, _("Max graph temperature"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(chart_max_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(chart_max_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(chart_max_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(chart_max_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(chart_max_dd, LV_PCT(35));
   lv_dropdown_set_options(chart_max_dd, fmt::format("{}", fmt::join(SensorContainer::chart_max_options(), "\n")).c_str());
   show_chart_max();
   lv_obj_add_event_cb(chart_max_dd, &SysInfoPanel::_handle_callback, LV_EVENT_VALUE_CHANGED, this);
@@ -272,8 +309,12 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
 
   l = lv_label_create(z_icon_toggle_cont);
   lv_label_set_text(l, "Invert Z Icon");
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(z_icon_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_set_flex_flow(z_icon_toggle_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(z_icon_toggle_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(z_icon_toggle_cont, 8, 0);
+  lv_obj_move_to_index(l, 0);
+  lv_obj_set_flex_grow(l, 1);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
 
   v = conf->get_json("/invert_z_icon");
   if (!v.is_null()) {
