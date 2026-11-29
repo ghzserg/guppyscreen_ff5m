@@ -182,7 +182,7 @@ msgstr ""
 
 #: ../sysinfo_panel.cpp:220
 msgid "Emergency stop confirmation"
-msgstr "Подтверждение аварийной остановки"
+msgstr "Подтверждать аварийный стоп"
 
 #: ../belts_calibration_panel.cpp:37
 msgid "Excitate"
@@ -347,7 +347,7 @@ msgstr "Не крутить"
 
 #: ../sysinfo_panel.cpp:241
 msgid "Object exclusion confirmation"
-msgstr "Подтверждать исключение объектов"
+msgstr "Подтверждать исключение"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"
