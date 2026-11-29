@@ -8,12 +8,13 @@ import urllib.request
 from pathlib import Path
 
 OWNER_ID = 119299827  # ghzserg
-APPROVAL_LABEL = 'Готов к ревью'
+APPROVAL_LABEL = 'ui-review'
 
 
 def approved(pr, repository, fetch):
     if (pr.get('state') != 'open' or
-            (pr.get('head', {}).get('repo') or {}).get('full_name') != repository):
+            not (pr.get('head') or {}).get('repo') or
+            (pr.get('base', {}).get('repo') or {}).get('full_name') != repository):
         return False
     if not any(re.fullmatch(r'\s*UI-Review:\s*(.+?)\s*', line, re.I)
                for line in (pr.get('body') or '').splitlines()):
@@ -51,7 +52,11 @@ def main():
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
             return json.load(response)
 
-    allowed = approved(event['pull_request'], os.environ['GITHUB_REPOSITORY'], fetch)
+    repository = os.environ['GITHUB_REPOSITORY']
+    requested = event['pull_request']
+    pr = fetch(f'https://api.github.com/repos/{repository}/pulls/{requested["number"]}')
+    allowed = (pr['head']['sha'] == requested['head']['sha'] and
+               approved(pr, repository, fetch))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(f'approved={str(allowed).lower()}\n')
     print('UI review approved' if allowed else 'UI review skipped: owner approval required')

@@ -85,8 +85,8 @@ def scenario(command):
 def main():
     event = json.loads(Path(sys.argv[1]).read_text())
     pr = event['pull_request']
-    if pr['state'] != 'open' or pr['head']['repo']['full_name'] != os.environ['GITHUB_REPOSITORY']:
-        raise ValueError('Only open PRs from this repository are supported')
+    if pr['state'] != 'open' or not pr['head'].get('repo'):
+        raise ValueError('Only open PRs with an available head repository are supported')
 
     screens = next(
         (match.group(1) for line in (pr.get('body') or '').splitlines()
