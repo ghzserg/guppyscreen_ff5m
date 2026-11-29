@@ -478,8 +478,8 @@ TEST_CASE("the AD5M PID bed tile accepts its calibration temperature") {
   CHECK(moonraker.gcodes().back() == "PID_TUNE_BED TEMPERATURE=95");
 }
 
-// График как на Home: шкала справа, вровень с плитками, те же размеры; диапазон 0–350°.
-TEST_CASE("the PID screen's chart looks and sits as Home's") {
+// Оформление как на Home, но график PID занимает всю нижнюю часть экрана.
+TEST_CASE("the PID chart keeps Home styling with a larger plot") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   app::start(moonraker);
   app::wait_ready(moonraker);
@@ -527,8 +527,10 @@ TEST_CASE("the PID screen's chart looks and sits as Home's") {
     CHECK(text > 10);
   }
   CHECK(pid_area.x1 == home_area.x1);
-  CHECK(pid_area.x2 == home_area.x2);
-  CHECK(pid_area.y2 == home_area.y2);
+  CHECK(lv_area_get_width(&pid_area) > lv_area_get_width(&home_area) * 1.8);
+  CHECK(lv_area_get_height(&pid_area) > lv_area_get_height(&home_area));
+  CHECK(pid_area.y2 < 480);
+  CHECK(pid_area.y2 >= 470);
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   // tick[]: 0 — основная ось Y (слева), 2 — вторая (справа), см. get_tick_gsc в lv_chart.c.
   const lv_chart_t *p = (const lv_chart_t *)pid;
@@ -538,8 +540,67 @@ TEST_CASE("the PID screen's chart looks and sits as Home's") {
   CHECK(p->hdiv_cnt == 0);
   CHECK(p->vdiv_cnt == 0);
   CHECK(lv_chart_get_type(pid) == lv_chart_get_type(home));
+  CHECK(lv_chart_get_point_count(pid) == 200);
   CHECK(p->ymax[0] == 350);  // выше, чем на Home (330)
   CHECK(p->ymax[1] == 350);
   CHECK(lv_obj_get_style_text_font(pid, LV_PART_TICKS) == lv_obj_get_style_text_font(home, LV_PART_TICKS));
   CHECK(lv_obj_get_style_radius(pid, 0) == lv_obj_get_style_radius(home, 0));
+}
+
+namespace {
+
+void check_pid_layout(const char *fixture, const json &config, bool multi, bool weight) {
+  FakeMoonraker moonraker(app::fixture(fixture));
+  if (multi && weight) {
+    auto objects = moonraker.result("printer.objects.list");
+    objects["objects"].push_back("temperature_sensor weightValue");
+    moonraker.set_result("printer.objects.list", objects);
+  }
+  app::start(moonraker, config);
+  app::wait_ready(moonraker);
+  open_pid(moonraker);
+  auto *chart = ui::find_shown(&lv_chart_class);
+  REQUIRE(chart != nullptr);
+  const auto area = ui::coords(chart);
+  const auto nozzle = ui::coords(tile("T0"));
+  CHECK(area.x1 == nozzle.x1);
+  CHECK(lv_area_get_width(&area) >= 680);
+  CHECK(lv_area_get_height(&area) >= 230);
+  CHECK(area.x2 < 800);
+  CHECK(area.y2 < 480);
+  for (const char *name : {"T0", "T1", "T2", "T3", "Bed", "Weight",
+                           "PID Extruder", "PID Bed", "Clear nozzle", "Load Cell"}) {
+    const std::string n(name);
+    const bool visible = (multi || (n != "T1" && n != "T2" && n != "T3")) &&
+                         (weight || (n != "Weight" && n != "Clear nozzle" && n != "Load Cell"));
+    auto *obj = ui::label_container(name);
+    CAPTURE(name);
+    if (!visible) {
+      CHECK(obj == nullptr);
+      continue;
+    }
+    REQUIRE(obj != nullptr);
+    const auto rect = ui::coords(obj);
+    CHECK(rect.y2 < area.y1);
+    CHECK(rect.x1 >= 60);
+    CHECK(rect.x2 < 800);
+  }
+}
+
+}  // namespace
+
+TEST_CASE("AD5M PID chart stays below all controls") {
+  check_pid_layout("ad5m_basic.json", json::object(), false, true);
+}
+
+TEST_CASE("AD5X PID chart stays below all controls") {
+  check_pid_layout("ad5x_basic.json", app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"), false, true);
+}
+
+TEST_CASE("C5 Pro PID chart stays below both rows of tiles") {
+  check_pid_layout("c5pro_basic.json", app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro"), true, false);
+}
+
+TEST_CASE("C5 Pro PID chart stays below both rows with weight controls") {
+  check_pid_layout("c5pro_basic.json", app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro"), true, true);
 }
