@@ -229,6 +229,14 @@ void ExtruderPanel::consume(json& j) {
   if (remove_tool_tile && j.contains("/params/0/print_stats/state"_json_pointer))
     enable_actions(active_tool_id >= 0 && active_tool_id < total_tools);
   if (!nozzle_tiles.empty()) {
+    // У AD5X одно сопло: подпись показывает подтверждённый принтером канал.
+    if (total_tools > 1 && !nozzle_tiles.selectable()) {
+      if (auto *tile = nozzle_tiles.tile(0)) {
+        const int tool = last_rendered_tool_id;
+        tile->set_name(tool >= 0 && tool < total_tools && tool < 4
+                           ? lv_btnmatrix_get_btn_text(tools_btnmatrix, tool) : "T-");
+      }
+    }
     nozzle_tiles.update(j, true);
     return;  // the extruder line below is hidden
   }

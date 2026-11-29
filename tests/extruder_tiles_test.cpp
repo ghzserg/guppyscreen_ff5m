@@ -239,6 +239,23 @@ TEST_CASE("the AD5X extruder screen shows its nozzle's tile and keeps the T0-T3 
   CHECK(ui::find_label("Remove") == nullptr);
 }
 
+TEST_CASE("AD5X nozzle label follows the confirmed channel while keeping the same heater") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+  auto *nozzle = tile("T0");
+  const int channels[] = {1, 2, 3, -1, 0};
+  const char *names[] = {"T1", "T2", "T3", "T-", "T0"};
+  for (int i = 0; i < 5; ++i) {
+    moonraker.push_status({{"zmod_color", {{"active_tool_id", channels[i]}}},
+                           {"extruder", {{"temperature", 187.0 + i}, {"target", 250.0}}}});
+    app::settle(moonraker);
+    CHECK(tile(names[i]) == nozzle);
+    const auto values = ui::row_texts(names[i]);
+    CHECK(std::find(values.begin(), values.end(), std::to_string(187 + i)) != values.end());
+    CHECK(std::find(values.begin(), values.end(), "250") != values.end());
+  }
+}
+
 TEST_CASE("AD5X channel buttons match the nozzle tile and stay above the actions") {
   FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
   open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
@@ -377,7 +394,7 @@ TEST_CASE("a tap on the AD5X nozzle with no channel active keeps Load off") {
   moonraker.push_status({{"zmod_color", {{"active_tool_id", -1}}}});
   app::settle(moonraker);
 
-  ui::tap(tile("T0"));
+  ui::tap(tile("T-"));
   ui::tap_label("Load");
   app::settle(moonraker);
   CHECK(moonraker.gcodes().empty());

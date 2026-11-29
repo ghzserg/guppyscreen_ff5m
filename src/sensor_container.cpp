@@ -5,6 +5,7 @@
 #include "theme.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include <set>
 #include <string>
@@ -296,6 +297,11 @@ int32_t SensorContainer::chart_max_temp() {
     if (std::find(o.begin(), o.end(), t) != o.end()) return t;
   }
   return State::get_instance()->get_extruders().size() > 1 ? 330 : 300;
+}
+
+void SensorContainer::set_name(const char *name) {
+  if (std::strcmp(lv_label_get_text(sensor_label), name) != 0)
+    lv_label_set_text(sensor_label, name);
 }
 
 void SensorContainer::set_name_colored(bool colored, const lv_color_t *configured) {
