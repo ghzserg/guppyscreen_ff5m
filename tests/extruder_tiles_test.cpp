@@ -15,6 +15,7 @@
 #include "nav.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <mutex>
 #include <utility>
@@ -379,4 +380,40 @@ TEST_CASE("ColdPull does not switch a C5 Pro tool again") {
   ui::tap_label("ColdPull");
   REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == 2; }));
   CHECK(moonraker.gcodes().back() == "COLDPULL T=2");
+}
+
+TEST_CASE("extruder actions form symmetric columns aligned with settings") {
+  FakeMoonraker moonraker(app::fixture("c5pro_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro"));
+
+  const auto top = ui::coords(tile("Remove"));
+  const char *settings[] = {"Extruder temperature", "Extrusion length", "Extrusion speed (mm/s)"};
+  const char *left[] = {"Load", "Unload", "Spoolman"};
+  const char *right[] = {"COLOR", "Cool down", "ColdPull"};
+  lv_coord_t previous_bottom = top.y2;
+  for (int row = 0; row < 3; ++row) {
+    auto *label = ui::find_label(settings[row]);
+    auto *a = ui::label_container(left[row]);
+    auto *b = ui::label_container(right[row]);
+    REQUIRE(label != nullptr);
+    REQUIRE(a != nullptr);
+    REQUIRE(b != nullptr);
+    lv_obj_t *selector;
+    {
+      std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+      selector = lv_obj_get_parent(label);
+    }
+    const auto s = ui::coords(selector);
+    const auto l = ui::coords(a);
+    const auto r = ui::coords(b);
+    CHECK(l.x2 < s.x1);
+    CHECK(s.x2 < r.x1);
+    CHECK(std::abs(lv_area_get_width(&l) - lv_area_get_width(&r)) <= 1);
+    CHECK(s.y1 > previous_bottom);
+    CHECK(l.y1 > previous_bottom);
+    CHECK(r.y1 > previous_bottom);
+    CHECK(std::abs((s.y1 + s.y2) - (l.y1 + l.y2)) <= 2);
+    CHECK(std::abs((l.y1 + l.y2) - (r.y1 + r.y2)) <= 2);
+    previous_bottom = std::max({s.y2, l.y2, r.y2});
+  }
 }
