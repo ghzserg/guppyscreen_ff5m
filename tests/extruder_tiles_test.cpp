@@ -388,8 +388,8 @@ TEST_CASE("extruder actions form symmetric columns aligned with settings") {
 
   const auto top = ui::coords(tile("Remove"));
   const char *settings[] = {"Extruder temperature", "Extrusion length", "Extrusion speed (mm/s)"};
-  const char *left[] = {"Load", "Unload", "COLOR"};
-  const char *right[] = {"Spoolman", "Cool down", "ColdPull"};
+  const char *left[] = {"Load", "Unload", "Spoolman"};
+  const char *right[] = {"COLOR", "Cool down", "ColdPull"};
   lv_coord_t previous_bottom = top.y2;
   for (int row = 0; row < 3; ++row) {
     auto *label = ui::find_label(settings[row]);
