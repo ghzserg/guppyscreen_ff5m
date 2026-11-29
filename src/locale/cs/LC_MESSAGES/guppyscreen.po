@@ -341,9 +341,8 @@ msgid "No turn"
 msgstr "Neotáčet"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "Potvrzení nouzového zastavení"
+msgstr "Potvrdit vyloučení objektu"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"

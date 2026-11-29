@@ -303,7 +303,7 @@ msgstr "Massimo"
 
 #: ../sysinfo_panel.cpp:274
 msgid "Max graph temperature"
-msgstr "Temperatura max del grafico"
+msgstr "Temp. max del grafico"
 
 #: ../bedmesh_panel.cpp:557
 msgid "Measure again"
@@ -346,9 +346,8 @@ msgid "No turn"
 msgstr "Non ruotare"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "Conferma arresto d'emergenza"
+msgstr "Conferma esclusione oggetto"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"
