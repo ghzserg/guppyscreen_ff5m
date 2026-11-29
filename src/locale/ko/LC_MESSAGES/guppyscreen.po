@@ -346,9 +346,8 @@ msgid "No turn"
 msgstr "돌리지 않음"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "긴급 정지 확인"
+msgstr "제외 확인"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"

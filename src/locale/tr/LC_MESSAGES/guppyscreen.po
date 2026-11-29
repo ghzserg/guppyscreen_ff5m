@@ -346,9 +346,8 @@ msgid "No turn"
 msgstr "Çevirmeyin"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "Acil durdurma onayı"
+msgstr "Hariç tutma onayı"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"

@@ -181,7 +181,7 @@ msgstr ""
 
 #: ../sysinfo_panel.cpp:220
 msgid "Emergency stop confirmation"
-msgstr "Confirmation de l'arrêt d'urgence"
+msgstr "Confirmer arrêt urg."
 
 #: ../belts_calibration_panel.cpp:37
 msgid "Excitate"
@@ -303,7 +303,7 @@ msgstr "Max"
 
 #: ../sysinfo_panel.cpp:274
 msgid "Max graph temperature"
-msgstr "Température max du graphique"
+msgstr "Temp. max. graphique"
 
 #: ../bedmesh_panel.cpp:557
 msgid "Measure again"
@@ -346,9 +346,8 @@ msgid "No turn"
 msgstr "Ne pas tourner"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "Confirmation de l'arrêt d'urgence"
+msgstr "Confirmer exclusion"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"
