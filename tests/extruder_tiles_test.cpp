@@ -293,7 +293,7 @@ TEST_CASE("AD5X channel stripes follow filament colors without changing button b
         CHECK(rect.border_width == 0);
       } else {
         CHECK(rect.border_width == SensorContainer::stripe_width());
-        CHECK(rect.border_side == LV_BORDER_SIDE_BOTTOM);
+        CHECK(static_cast<int>(rect.border_side) == LV_BORDER_SIDE_BOTTOM);
         CHECK(lv_color_to32(rect.border_color) == lv_color_to32(lv_color_hex(expected[i])));
       }
     }
