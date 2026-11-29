@@ -13,6 +13,7 @@
 
 #include "guppyscreen.h"
 #include "nav.h"
+#include "sensor_container.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -236,6 +237,41 @@ TEST_CASE("the AD5X extruder screen shows its nozzle's tile and keeps the T0-T3 
   CHECK(std::find(texts.begin(), texts.end(), "/") == texts.end());  // a tile, not the line
   CHECK(tools_buttons_visible());
   CHECK(ui::find_label("Remove") == nullptr);
+}
+
+TEST_CASE("AD5X channel buttons match the nozzle tile and stay above the actions") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+
+  auto *matrix = static_cast<lv_obj_t *>(nullptr);
+  for (auto *obj : ui::btnmatrices("T0")) {
+    if (ui::is_shown(obj)) {
+      matrix = obj;
+      break;
+    }
+  }
+  REQUIRE(matrix != nullptr);
+  const auto nozzle = ui::coords(tile("T0"));
+  const auto channels = ui::coords(matrix);
+  const auto width = lv_area_get_width(&nozzle);
+  const auto gap = SensorContainer::tile_gap();
+  CHECK(channels.x1 == nozzle.x2 + 1 + gap);
+  CHECK(channels.y1 == nozzle.y1);
+  CHECK(channels.y2 == nozzle.y2);
+  CHECK(lv_area_get_width(&channels) == 4 * width + 3 * gap);
+  CHECK(channels.x2 < 800);
+
+  for (const char *name : {"Load", "Unload", "COLOR", "Cool down", "Spoolman", "ColdPull"}) {
+    auto *obj = ui::label_container(name);
+    REQUIRE(obj != nullptr);
+    CHECK(ui::coords(obj).y1 > channels.y2);
+  }
+
+  // Нажимаем именно на центр T2, а не на матрицу целиком.
+  ui::tap_at(channels.x1 + 2 * (width + gap) + width / 2,
+             (channels.y1 + channels.y2) / 2);
+  REQUIRE(app::wait_until([&] { return !moonraker.gcodes().empty(); }));
+  CHECK(moonraker.gcodes().back() == "_T_USE T=2");
 }
 
 TEST_CASE("the AD5M nozzle tile on the extruder screen is not selectable") {

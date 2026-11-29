@@ -402,6 +402,18 @@ void ExtruderPanel::create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &
     enable_actions(active_tool_id >= 0 && active_tool_id < total_tools);  // one nozzle: the printer's tool
     return true;
   });
+  if (nozzles.size() == 1) {
+    // Каналы AD5X рядом с плиткой сопла, с теми же размерами и зазорами.
+    const lv_coord_t width = SensorContainer::tile_width();
+    const lv_coord_t gap = SensorContainer::tile_gap();
+    lv_obj_set_style_pad_all(tools_btnmatrix, 0, 0);
+    lv_obj_set_style_pad_column(tools_btnmatrix, gap, 0);
+    lv_obj_set_style_border_width(tools_btnmatrix, 0, 0);
+    lv_obj_set_style_bg_opa(tools_btnmatrix, LV_OPA_TRANSP, 0);
+    lv_obj_set_size(tools_btnmatrix, 4 * width + 3 * gap,
+                    78 * ((double)lv_disp_get_physical_hor_res(NULL) / 800.0));
+    lv_obj_align(tools_btnmatrix, LV_ALIGN_TOP_LEFT, left + width + gap, top);
+  }
   if (nozzle_tiles.selectable()) {
     lv_obj_add_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
     remove_tool_tile = lv_obj_create(nozzle_tiles.get_container());
