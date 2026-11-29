@@ -33,7 +33,7 @@ class ExtruderPanel : public NotifyConsumer {
   };
 
 #ifdef GUPPY_FF5M
-  // A tile per nozzle, like Home's without the colour stripe, replaces the
+  // A tile per nozzle, like Home's, replaces the
   // extruder line. With several nozzles (C5 Pro) they also replace the T0-T3
   // buttons: the printer's tool has a blue background.
   // На C5 Pro нажатие сразу вызывает _T_USE (кроме печати).
@@ -41,6 +41,7 @@ class ExtruderPanel : public NotifyConsumer {
   // MainPanel::create_sensors, under the LVGL lock, with Home's names and
   // colours and where Home's tiles start in its content area (`left`, `top`).
   void create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &nozzles, lv_coord_t left, lv_coord_t top);
+  void update_filament_color(int tool, lv_color_t color, lv_opa_t opacity, bool enabled);
 #endif
 
  private:
