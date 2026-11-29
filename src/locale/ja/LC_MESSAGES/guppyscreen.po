@@ -348,7 +348,7 @@ msgstr "回さない"
 #: ../sysinfo_panel.cpp:241
 #, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "緊急停止の確認"
+msgstr "オブジェクト除外の確認"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"

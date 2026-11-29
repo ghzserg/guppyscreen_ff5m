@@ -347,7 +347,7 @@ msgstr "无需转动"
 #: ../sysinfo_panel.cpp:241
 #, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "紧急停止确认"
+msgstr "排除对象确认"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"
