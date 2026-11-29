@@ -176,7 +176,7 @@ msgstr ""
 
 #: ../sysinfo_panel.cpp:220
 msgid "Emergency stop confirmation"
-msgstr "Potvrzení nouzového zastavení"
+msgstr "Potvrdit nouz. stop"
 
 #: ../belts_calibration_panel.cpp:37
 msgid "Excitate"
@@ -298,7 +298,7 @@ msgstr "Max"
 
 #: ../sysinfo_panel.cpp:274
 msgid "Max graph temperature"
-msgstr "Max. teplota grafu"
+msgstr "Limit grafu"
 
 #: ../bedmesh_panel.cpp:557
 msgid "Measure again"
@@ -341,9 +341,8 @@ msgid "No turn"
 msgstr "Neotáčet"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "Potvrzení nouzového zastavení"
+msgstr "Potvrdit vyřazení"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"

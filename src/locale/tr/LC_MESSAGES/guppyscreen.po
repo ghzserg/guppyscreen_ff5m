@@ -303,7 +303,7 @@ msgstr "Maks"
 
 #: ../sysinfo_panel.cpp:274
 msgid "Max graph temperature"
-msgstr "Grafik maks. sıcaklığı"
+msgstr "Grafik sınırı"
 
 #: ../bedmesh_panel.cpp:557
 msgid "Measure again"
@@ -346,9 +346,8 @@ msgid "No turn"
 msgstr "Çevirmeyin"
 
 #: ../sysinfo_panel.cpp:241
-#, fuzzy
 msgid "Object exclusion confirmation"
-msgstr "Acil durdurma onayı"
+msgstr "Nesne dışlama onayı"
 
 #: ../fan_panel.cpp:147 ../led_panel.cpp:77
 msgid "Off"
