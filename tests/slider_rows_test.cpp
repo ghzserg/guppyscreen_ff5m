@@ -68,6 +68,9 @@ void check_fits(const Screen &s) {
     bottom = bounds.y2;
     lv_obj_t *controls = lv_obj_get_child(r, 0);
     lv_obj_t *center = lv_obj_get_child(controls, 1);
+    // Ширина должна составлять 75% строки, а не 75 пикселей.
+    CHECK(lv_obj_get_width(center) >= lv_obj_get_content_width(controls) * 74 / 100);
+    CHECK(lv_obj_get_width(center) <= lv_obj_get_content_width(controls) * 76 / 100);
     lv_obj_t *heading = lv_obj_get_child(center, 0);
     lv_obj_get_coords(heading, &header);
     lv_obj_get_coords(lv_obj_get_child(center, 1), &slider);

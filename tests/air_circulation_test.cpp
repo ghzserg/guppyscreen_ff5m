@@ -238,6 +238,8 @@ TEST_CASE("the C5 Pro's five fans fit without scrolling") {
     bottom = a.y2;
     lv_obj_t *controls = lv_obj_get_child(lv_obj_get_child(list, i), 0);
     lv_obj_t *center = lv_obj_get_child(controls, 1);
+    CHECK(lv_obj_get_width(center) >= lv_obj_get_content_width(controls) * 44 / 100);
+    CHECK(lv_obj_get_width(center) <= lv_obj_get_content_width(controls) * 46 / 100);
     lv_area_t header, slider;
     lv_obj_get_coords(lv_obj_get_child(center, 0), &header);
     lv_obj_get_coords(lv_obj_get_child(center, 1), &slider);

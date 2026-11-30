@@ -94,7 +94,7 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
   }
 
   lv_obj_clear_flag(slider_cont, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(slider_cont, LV_PCT(max_text == NULL ? 75 : 45), LV_SIZE_CONTENT);
+  lv_obj_set_size(slider_cont, lv_pct(max_text == NULL ? 75 : 45), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(slider_cont, 0, 0);
   lv_obj_set_flex_flow(slider_cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(slider_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
