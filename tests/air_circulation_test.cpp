@@ -72,7 +72,7 @@ bool any_button_shown() {
 }
 
 lv_obj_t *fan_row(const char *name) {
-  lv_obj_t *header = ui::label_container(name);
+  lv_obj_t *header = ui::find_label(std::string(name) + " ", ui::Match::Contains);
   REQUIRE_MESSAGE(header != nullptr, name << " not shown: " << ui::dump_screen());
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   return lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(header)));
@@ -218,9 +218,9 @@ TEST_CASE("the C5 Pro's five fans fit without scrolling") {
 
   lv_obj_t *first = fan_row("M106");
   for (const char *name : {"M106", "Chamber Fan", "Chamber Heat", "Chamber Loop", "Chamber Cool"}) {
-    CHECK_MESSAGE(ui::find_label(name) != nullptr, name << ": " << ui::dump_screen());
+    CHECK_MESSAGE(ui::find_label(std::string(name) + " ", ui::Match::Contains) != nullptr, name << ": " << ui::dump_screen());
   }
-  CHECK(ui::find_label("Part Fan") == nullptr);
+  CHECK(ui::find_label("Part Fan ", ui::Match::Contains) == nullptr);
   CHECK(ui::find_label("Off") == nullptr);
   CHECK(ui::find_label("Max") == nullptr);
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
@@ -258,7 +258,8 @@ std::vector<std::string> fan_rows(const char *first) {
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(list); i++) {
     lv_obj_t *r = lv_obj_get_child(list, i);
     lv_obj_t *center = lv_obj_get_child(lv_obj_get_child(r, 0), 1);
-    names.push_back(lv_label_get_text(lv_obj_get_child(lv_obj_get_child(center, 0), 0)));
+    std::string heading = lv_label_get_text(lv_obj_get_child(center, 0));
+    names.push_back(heading.substr(0, heading.find_last_of(' ')));
   }
   return names;
 }

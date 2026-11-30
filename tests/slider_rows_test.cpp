@@ -35,7 +35,7 @@ void open(FakeMoonraker &moonraker, const Screen &s) {
 
 // Строка с заголовком над ползунком и кнопкой сброса слева.
 lv_obj_t *row(const char *title) {
-  lv_obj_t *r = ui::label_container(title);
+  lv_obj_t *r = ui::find_label(std::string(title) + " ", ui::Match::Contains);
   REQUIRE_MESSAGE(r != nullptr, std::string(title) << " not shown: " << ui::dump_screen());
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   return lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(r)));
@@ -62,7 +62,7 @@ void check_fits(const Screen &s) {
     lv_obj_t *r = lv_obj_get_child(list, i);
     if (lv_obj_has_flag(r, LV_OBJ_FLAG_HIDDEN)) continue;
     ++visible;
-    lv_area_t bounds, header, slider, reset, title, value;
+    lv_area_t bounds, header, slider, reset;
     lv_obj_get_coords(r, &bounds);
     CHECK(bounds.y1 > bottom);
     bottom = bounds.y2;
@@ -70,13 +70,18 @@ void check_fits(const Screen &s) {
     lv_obj_t *center = lv_obj_get_child(controls, 1);
     lv_obj_t *heading = lv_obj_get_child(center, 0);
     lv_obj_get_coords(heading, &header);
-    lv_obj_get_coords(lv_obj_get_child(heading, 0), &title);
-    lv_obj_get_coords(lv_obj_get_child(heading, 1), &value);
     lv_obj_get_coords(lv_obj_get_child(center, 1), &slider);
     lv_obj_get_coords(lv_obj_get_child(controls, 0), &reset);
     CHECK(header.y2 < slider.y1);
-    CHECK(title.x2 < value.x1);
-    CHECK(value.x2 <= header.x2);
+    CHECK(lv_obj_get_width(heading) == lv_obj_get_content_width(center));
+    CHECK(lv_label_get_long_mode(heading) == LV_LABEL_LONG_WRAP);
+    lv_point_t text_size;
+    lv_txt_get_size(&text_size, lv_label_get_text(heading),
+                    lv_obj_get_style_text_font(heading, 0),
+                    lv_obj_get_style_text_letter_space(heading, 0),
+                    lv_obj_get_style_text_line_space(heading, 0),
+                    lv_obj_get_content_width(heading), LV_TEXT_FLAG_NONE);
+    CHECK(text_size.y <= lv_obj_get_content_height(heading));
     CHECK(reset.x2 < slider.x1);
     CHECK(lv_obj_has_flag(lv_obj_get_child(controls, 2), LV_OBJ_FLAG_HIDDEN));
   }
@@ -141,8 +146,8 @@ TEST_CASE("the Limits screen has no line under its last row") {
 TEST_CASE("Limits shows Minimum Cruise Ratio when Klipper has it") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   open(moonraker, LIMITS);
-  REQUIRE(ui::find_label("Minimum Cruise Ratio") != nullptr);
-  CHECK(ui::find_label("Acceleration to Deceleration (mm/s2)") == nullptr);
+  REQUIRE(ui::find_label("Minimum Cruise Ratio ", ui::Match::Contains) != nullptr);
+  CHECK(ui::find_label("Acceleration to Deceleration (mm/s2) ", ui::Match::Contains) == nullptr);
 }
 
 TEST_CASE("Limits shows Acceleration to Deceleration when Klipper has it") {
@@ -155,6 +160,6 @@ TEST_CASE("Limits shows Acceleration to Deceleration when Klipper has it") {
   subscribe["status"]["toolhead"]["max_accel_to_decel"] = 10000.0;
   moonraker.set_result("printer.objects.subscribe", subscribe);
   open(moonraker, LIMITS);
-  CHECK(ui::find_label("Minimum Cruise Ratio") == nullptr);
+  CHECK(ui::find_label("Minimum Cruise Ratio ", ui::Match::Contains) == nullptr);
   check_no_line_under_last({"Limits", "Velocity (mm/s)", "Acceleration to Deceleration (mm/s2)"});
 }

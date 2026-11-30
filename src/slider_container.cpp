@@ -69,6 +69,7 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
   , slider(lv_slider_create(slider_cont))
   , max_btn(control_cont, max_btn_img, max_text, max_cb, max_cb_user_data)
   , unit(u)
+  , name(label_text)
 {
   delim = 1;
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -90,35 +91,22 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
   lv_obj_add_flag(lv_obj_get_child(max_btn.get_container(), 1), LV_OBJ_FLAG_HIDDEN);
   if (max_text == NULL) {
     max_btn.hide();
-    lv_obj_set_flex_grow(slider_cont, 1);
   }
 
   lv_obj_clear_flag(slider_cont, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(slider_cont, LV_PCT(45), LV_SIZE_CONTENT);
+  lv_obj_set_size(slider_cont, LV_PCT(max_text == NULL ? 75 : 45), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(slider_cont, 0, 0);
   lv_obj_set_flex_flow(slider_cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(slider_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_row(slider_cont, 5, 0);
   lv_obj_set_style_pad_bottom(slider_cont, 7, 0);
 
-  lv_obj_t *header = lv_obj_create(slider_cont);
-  lv_obj_remove_style_all(header);
-  lv_obj_clear_flag(header, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(header, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_flex_flow(header, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(header, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_style_pad_column(header, 6, 0);
-  lv_obj_move_to_index(header, 0);
-
-  label = lv_label_create(header);
-  lv_label_set_text(label, label_text);
-  lv_obj_set_width(label, LV_SIZE_CONTENT);
-  lv_obj_set_style_max_width(label, LV_PCT(max_text == NULL ? 85 : 70), 0);
+  label = lv_label_create(slider_cont);
+  lv_obj_move_to_index(label, 0);
+  lv_obj_set_width(label, LV_PCT(100));
   lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_long_mode(label, max_text == NULL ? LV_LABEL_LONG_WRAP : LV_LABEL_LONG_DOT);
-
-  slider_value = lv_label_create(header);
-  lv_obj_set_width(slider_value, LV_SIZE_CONTENT);
+  lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+  update_label();
   lv_obj_set_size(slider, LV_PCT(85), 20);
 
   if (slider_cb != NULL) {
@@ -158,7 +146,8 @@ void SliderContainer::set_range(int min_range, int max_range) {
 }
 
 void SliderContainer::set_label(const char *text) {
-  lv_label_set_text(label, text);
+  name = text;
+  update_label();
 }
 
 void SliderContainer::set_range_float(int min_range, int max_range) {
@@ -166,8 +155,13 @@ void SliderContainer::set_range_float(int min_range, int max_range) {
   lv_slider_set_range(slider, min_range, max_range);
 }
 
+void SliderContainer::update_label() {
+  lv_label_set_text(label, fmt::format("{} {}{}", name, (float)displayed_value/(float)delim, unit).c_str());
+}
+
 void SliderContainer::update_value(int value) {
-  lv_label_set_text(slider_value, fmt::format("{}{}", (float)value/(float)delim, unit).c_str());
+  displayed_value = value;
+  update_label();
   lv_slider_set_value(slider, value, LV_ANIM_ON);
 }
 

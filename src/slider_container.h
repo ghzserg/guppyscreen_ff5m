@@ -74,10 +74,12 @@ class SliderContainer {
   ButtonContainer off_btn;
   lv_obj_t *slider_cont;
   lv_obj_t *slider;
-  lv_obj_t *slider_value;
   ButtonContainer max_btn;
   std::string unit;
+  std::string name;
+  int displayed_value = 0;
   int delim;
+  void update_label();
 };
 
 #endif // __SLIDER_CONTAINER_H__
