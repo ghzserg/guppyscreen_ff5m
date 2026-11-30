@@ -150,7 +150,8 @@ ExtruderPanel::~ExtruderPanel() {
 
 void ExtruderPanel::set_print_locked(bool printing) {
   ButtonContainer::set_print_locked(printing, {&load_btn, &retract_btn, &cooldown_btn, &coldpull_btn});
-  if (printing) lv_btnmatrix_set_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_DISABLED);
+  if (printing && lv_obj_has_flag(tools_btnmatrix, LV_OBJ_FLAG_CLICKABLE))
+    lv_btnmatrix_set_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_DISABLED);
   else lv_btnmatrix_clear_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_DISABLED);
 #ifdef GUPPY_FF5M
   nozzle_tiles.set_disabled(printing);
@@ -213,10 +214,22 @@ void ExtruderPanel::consume(json& j) {
 #ifdef GUPPY_FF5M
       tiles = nozzle_tiles.selectable();
 #endif
-      if (total_tools > 1 && !tiles)
+      if (total_tools > 1 && !tiles) {
+#ifdef GUPPY_FF5M
+        // Каналы IFS — индикаторы, загрузка и выгрузка выполняются через COLOR.
+        if (State::get_instance()->get_data_copy("/printer_state/zmod_color/total_tools"_json_pointer) == 1) {
+          lv_obj_clear_flag(tools_btnmatrix, LV_OBJ_FLAG_CLICKABLE);
+          lv_btnmatrix_clear_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_DISABLED);
+        } else {
+          lv_obj_add_flag(tools_btnmatrix, LV_OBJ_FLAG_CLICKABLE);
+          if (State::print_active())
+            lv_btnmatrix_set_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_DISABLED);
+        }
+#endif
         lv_obj_clear_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
-      else
+      } else {
         lv_obj_add_flag(tools_btnmatrix, LV_OBJ_FLAG_HIDDEN);
+      }
     }
     if (active_changed || tools_changed) {
       const bool valid = active_tool_id >= 0 && active_tool_id < total_tools;
@@ -296,6 +309,12 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
     const char * v = lv_btnmatrix_get_btn_text(selector, idx);
 
     if (selector == tools_btnmatrix) {
+      if (!lv_obj_has_flag(tools_btnmatrix, LV_OBJ_FLAG_CLICKABLE)) {
+        lv_btnmatrix_clear_btn_ctrl_all(tools_btnmatrix, LV_BTNMATRIX_CTRL_CHECKED);
+        if (active_tool_id >= 0 && active_tool_id < total_tools && active_tool_id < 4)
+          lv_btnmatrix_set_btn_ctrl(tools_btnmatrix, active_tool_id, LV_BTNMATRIX_CTRL_CHECKED);
+        return;
+      }
       if (State::print_active()) return;
       active_tool_id = idx;
       ws.gcode_script(fmt::format("_T_USE T={}", active_tool_id));
@@ -324,9 +343,16 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
          btn == cooldown_btn.get_container() || btn == coldpull_btn.get_container()) &&
         State::print_active()) return;
 
+    int extruder_id = active_tool_id;
+#ifdef GUPPY_FF5M
+    // У AD5X каналы IFS используют один физический экструдер T0.
+    if (total_tools > 1 && State::get_instance()->get_data_copy("/printer_state/zmod_color/total_tools"_json_pointer) == 1)
+      extruder_id = 0;
+#endif
+
     if (btn == coldpull_btn.get_container()) {
       coldpull_btn.disable();
-      ws.gcode_script(fmt::format("COLDPULL T={}", active_tool_id));
+      ws.gcode_script(fmt::format("COLDPULL T={}", extruder_id));
       coldpull_btn.enable();
     }
 
@@ -338,7 +364,7 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
                                                    length_selector.get_selected_idx());
       const char *speed = lv_btnmatrix_get_btn_text(speed_selector.get_selector(),
                                                     speed_selector.get_selected_idx());
-      ws.gcode_script(fmt::format("M109 S{} T{}\nM83\nG1 E-{} F{}", temp, active_tool_id, len, std::stoi(speed) * 60));
+      ws.gcode_script(fmt::format("M109 S{} T{}\nM83\nG1 E-{} F{}", temp, extruder_id, len, std::stoi(speed) * 60));
       retract_btn.enable();
     }
 
@@ -362,7 +388,7 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
                                                   length_selector.get_selected_idx());
       const char *speed = lv_btnmatrix_get_btn_text(speed_selector.get_selector(),
                                                     speed_selector.get_selected_idx());
-      ws.gcode_script(fmt::format("{} T={} EXTRUDER_TEMP={} EXTRUDE_LEN={} SPEED={}", load_filament_macro, active_tool_id, temp, len, std::stoi(speed) * 60));
+      ws.gcode_script(fmt::format("{} T={} EXTRUDER_TEMP={} EXTRUDE_LEN={} SPEED={}", load_filament_macro, extruder_id, temp, len, std::stoi(speed) * 60));
       load_btn.enable();
     }
 
