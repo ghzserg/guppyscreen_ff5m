@@ -525,11 +525,16 @@ void ExtruderPanel::create_nozzle_tiles(const std::vector<NozzleTiles::Nozzle> &
     lv_obj_set_style_opa(remove_tool_tile, LV_OPA_50, LV_STATE_DISABLED);
     lv_obj_clear_flag(remove_tool_tile, LV_OBJ_FLAG_SCROLLABLE);
 
+    lv_obj_t *icon = lv_label_create(remove_tool_tile);
+    lv_label_set_text(icon, LV_SYMBOL_EJECT);
+    lv_obj_set_style_text_font(icon, &notosemi_20, 0);
+    lv_obj_align(icon, LV_ALIGN_CENTER, 0, -13);
+
     lv_obj_t *label = lv_label_create(remove_tool_tile);
     lv_label_set_text(label, _("Remove"));
     lv_obj_set_style_text_font(label, &notosemi_20, 0);
     lv_obj_set_style_text_letter_space(label, -2, 0);
-    lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_align(label, LV_ALIGN_CENTER, 0, 13);
     lv_obj_add_event_cb(remove_tool_tile, &ExtruderPanel::_handle_callback, LV_EVENT_SHORT_CLICKED, this);
   }
   set_print_locked(State::print_active());
