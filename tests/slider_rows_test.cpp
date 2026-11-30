@@ -33,17 +33,19 @@ void open(FakeMoonraker &moonraker, const Screen &s) {
   app::settle(moonraker);
 }
 
-// The row (title, Reset button and slider) of the shown title `title`.
+// Строка с заголовком над ползунком и кнопкой сброса слева.
 lv_obj_t *row(const char *title) {
   lv_obj_t *r = ui::label_container(title);
   REQUIRE_MESSAGE(r != nullptr, std::string(title) << " not shown: " << ui::dump_screen());
-  return r;
+  std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+  return lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(r)));
 }
 
 void check_fits(const Screen &s) {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   open(moonraker, s);
   lv_obj_t *last = row(s.last_row);
+  CHECK(ui::find_label("Reset") == nullptr);
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   lv_obj_update_layout(lv_scr_act());
   lv_area_t a;
@@ -53,6 +55,32 @@ void check_fits(const Screen &s) {
   CHECK(a.y2 < screen);
   CHECK(lv_obj_get_scroll_bottom(lv_obj_get_parent(last)) <= 0);
   CHECK_FALSE(lv_obj_has_flag(lv_obj_get_parent(last), LV_OBJ_FLAG_SCROLLABLE));  // no scrollbar
+  lv_obj_t *list = lv_obj_get_parent(last);
+  lv_coord_t bottom = -1;
+  unsigned visible = 0;
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(list); ++i) {
+    lv_obj_t *r = lv_obj_get_child(list, i);
+    if (lv_obj_has_flag(r, LV_OBJ_FLAG_HIDDEN)) continue;
+    ++visible;
+    lv_area_t bounds, header, slider, reset, title, value;
+    lv_obj_get_coords(r, &bounds);
+    CHECK(bounds.y1 > bottom);
+    bottom = bounds.y2;
+    lv_obj_t *controls = lv_obj_get_child(r, 0);
+    lv_obj_t *center = lv_obj_get_child(controls, 1);
+    lv_obj_t *heading = lv_obj_get_child(center, 0);
+    lv_obj_get_coords(heading, &header);
+    lv_obj_get_coords(lv_obj_get_child(heading, 0), &title);
+    lv_obj_get_coords(lv_obj_get_child(heading, 1), &value);
+    lv_obj_get_coords(lv_obj_get_child(center, 1), &slider);
+    lv_obj_get_coords(lv_obj_get_child(controls, 0), &reset);
+    CHECK(header.y2 < slider.y1);
+    CHECK(title.x2 < value.x1);
+    CHECK(value.x2 <= header.x2);
+    CHECK(reset.x2 < slider.x1);
+    CHECK(lv_obj_has_flag(lv_obj_get_child(controls, 2), LV_OBJ_FLAG_HIDDEN));
+  }
+  CHECK(visible == 4);
 }
 
 // On the open screen `s`.
@@ -73,8 +101,29 @@ void check_no_line_under_last(const Screen &s) {
   CHECK(l.x1 == f.x1);
 }
 
+void check_reset(const Screen &s, const char *gcode) {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  open(moonraker, s);
+  lv_obj_t *first = row(s.first_row);
+  lv_obj_t *reset;
+  {
+    std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+    reset = lv_obj_get_child(lv_obj_get_child(first, 0), 0);
+  }
+  ui::tap(reset);
+  CHECK(app::wait_until([&] {
+    return !moonraker.gcodes().empty() && moonraker.gcodes().back() == gcode;
+  }));
+}
+
 }  // namespace
 
+TEST_CASE("the Retract reset icon sends the configured default") {
+  check_reset(RETRACT, "SET_RETRACTION RETRACT_LENGTH=0.8");
+}
+TEST_CASE("the Limits reset icon sends the configured default") {
+  check_reset(LIMITS, "SET_VELOCITY_LIMIT VELOCITY=600");
+}
 TEST_CASE("the Retract screen fits its four rows on the screen") { check_fits(RETRACT); }
 TEST_CASE("the Limits screen fits its four rows on the screen") { check_fits(LIMITS); }
 TEST_CASE("the Retract screen has no line under its last row") {

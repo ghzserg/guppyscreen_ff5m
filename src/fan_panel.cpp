@@ -146,7 +146,6 @@ void FanPanel::create_fans(json &f) {
     }
     auto fptr = std::make_shared<SliderContainer>(fans_cont, display_name.c_str(), &cancel, _("Off") /* "Выкл" */,
                                                   &fan_on, _("Max") /* "Макс" */, fan_cb, this);
-    fptr->compact();
     fans.push_back({key, fptr});
     // lv_obj_set_grid_cell(fptr->get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, rowidx++, 1);
   }

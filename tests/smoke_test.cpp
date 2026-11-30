@@ -31,6 +31,9 @@ TEST_CASE("Chamber LED is present in every printer fixture and opens on AD5M") {
   app::wait_ready(moonraker);
   ui::tap_label("LED");
   CHECK_MESSAGE(ui::find_label("Chamber Led") != nullptr, "LED panel is empty");
+  CHECK(ui::find_label("Off") == nullptr);
+  CHECK(ui::find_label("Max") == nullptr);
+  CHECK(ui::find_shown(&lv_slider_class) != nullptr);
 }
 
 TEST_CASE("startup shows heater temperatures from Klipper") {
