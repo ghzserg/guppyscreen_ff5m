@@ -114,7 +114,10 @@ void start_c5pro(FakeMoonraker &moonraker, bool calibrations, bool lower_case = 
     objects["objects"].push_back(lower_case ? "gcode_macro calibrate_vfa" : "gcode_macro CALIBRATE_VFA");
     moonraker.set_result("printer.objects.list", objects);
   }
-  app::start(moonraker, app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro"));
+  json config = app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro");
+  json zmod = json::parse(std::ifstream(app::fixture("guppyconfig_c5pro.json")));
+  config["printers"]["FF5M"]["fans"] = zmod["printers"]["C5Pro"]["fans"];
+  app::start(moonraker, config);
   app::wait_ready(moonraker);
 }
 
@@ -213,7 +216,11 @@ TEST_CASE("the C5 Pro's five fans fit without scrolling") {
   start_c5pro(moonraker, false);
   open_fans(moonraker);
 
-  lv_obj_t *first = fan_row("Chamber Fan");
+  lv_obj_t *first = fan_row("M106");
+  for (const char *name : {"M106", "Chamber Fan", "Chamber Heat", "Chamber Loop", "Chamber Cool"}) {
+    CHECK_MESSAGE(ui::find_label(name) != nullptr, name << ": " << ui::dump_screen());
+  }
+  CHECK(ui::find_label("Part Fan") == nullptr);
   CHECK(ui::find_label("Off") == nullptr);
   CHECK(ui::find_label("Max") == nullptr);
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());

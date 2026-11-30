@@ -274,7 +274,11 @@ TEST_CASE("tapping the fan in print status opens fan controls") {
   REQUIRE(fan_button != nullptr);
 
   ui::tap(fan_button);
-  CHECK_MESSAGE(ui::find_label("Max") != nullptr, ui::dump_screen());
+  CHECK_MESSAGE(ui::find_label("Toolhead Fan") != nullptr, ui::dump_screen());
+  CHECK(ui::find_label("Back Fan") != nullptr);
+  CHECK(ui::find_label("Side Fan") != nullptr);
+  CHECK(ui::find_shown(&lv_slider_class) != nullptr);
+  CHECK(ui::find_label("Max") == nullptr);
   CHECK(active_tab() == Nav::PRINT);
 
   ui::tap_tab(Nav::PRINT);
