@@ -303,7 +303,7 @@ msgstr "Max"
 
 #: ../sysinfo_panel.cpp:274
 msgid "Max graph temperature"
-msgstr "Max. Diagrammtemperatur"
+msgstr "Max. Diagrammtemp."
 
 #: ../bedmesh_panel.cpp:557
 msgid "Measure again"
