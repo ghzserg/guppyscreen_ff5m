@@ -53,6 +53,7 @@ class SliderContainer {
   lv_obj_t *get_off();
   lv_obj_t *get_max();
 
+  void compact();
   void set_range(int min_range, int max_range);
   void set_label(const char *text);
 

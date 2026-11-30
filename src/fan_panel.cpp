@@ -146,19 +146,20 @@ void FanPanel::create_fans(json &f) {
     }
     auto fptr = std::make_shared<SliderContainer>(fans_cont, display_name.c_str(), &cancel, _("Off") /* "Выкл" */,
                                                   &fan_on, _("Max") /* "Макс" */, fan_cb, this);
+    fptr->compact();
     fans.push_back({key, fptr});
     // lv_obj_set_grid_cell(fptr->get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, rowidx++, 1);
   }
 
 #ifdef GUPPY_FF5M
-  SliderContainer::stack_rows(fans_cont);  // четыре помещаются без прокрутки (у AD5M Pro их четыре)
-  if (fans.size() > 4) {
+  SliderContainer::stack_rows(fans_cont);  // пять компактных строк помещаются без прокрутки
+  if (fans.size() > 5) {
     // Больше прокручиваются друг за другом: равномерно распределённые, они бы налезали.
     lv_obj_set_flex_align(fans_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_add_flag(fans_cont, LV_OBJ_FLAG_SCROLLABLE);
   }
 #else
-  if (fans.size() > 3) {
+  if (fans.size() > 5) {
     lv_obj_add_flag(fans_cont, LV_OBJ_FLAG_SCROLLABLE);
   } else {
     lv_obj_clear_flag(fans_cont, LV_OBJ_FLAG_SCROLLABLE);

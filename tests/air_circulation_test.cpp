@@ -71,12 +71,17 @@ bool any_button_shown() {
   return false;
 }
 
+lv_obj_t *fan_row(const char *name) {
+  lv_obj_t *header = ui::label_container(name);
+  REQUIRE_MESSAGE(header != nullptr, name << " not shown: " << ui::dump_screen());
+  std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+  return lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(header)));
+}
+
 // On the open fan screen: the buttons in a column right of the row of `fan`,
 // each sending its macro.
 void check_column(FakeMoonraker &moonraker, const char *fan_name) {
-  lv_obj_t *fan_row = ui::label_container(fan_name);
-  REQUIRE_MESSAGE(fan_row != nullptr, fan_name << " not shown: " << ui::dump_screen());
-  lv_area_t fan = ui::coords(fan_row);
+  lv_area_t fan = ui::coords(fan_row(fan_name));
   int left = -1, bottom = -1;
   for (const char *b : BUTTONS) {
     lv_obj_t *button = ui::label_container(b);
@@ -140,7 +145,7 @@ TEST_CASE("the AD5M Pro's four fans fit the fan screen without scrolling") {
   start_ad5m_pro(moonraker);
   open_fans(moonraker);
 
-  lv_obj_t *last = ui::label_container("External");  // the last row: M106, Chamber, then Klipper's order
+  lv_obj_t *last = fan_row("External");  // the last row: M106, Chamber, then Klipper's order
   REQUIRE_MESSAGE(last != nullptr, "the last fan is not shown: " << ui::dump_screen());
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   lv_obj_update_layout(lv_scr_act());
@@ -202,41 +207,51 @@ TEST_CASE("the C5 Pro's Tune calibrations accept lower-case macro names") {
   CHECK(ui::find_label(CALIBRATIONS[1]) != nullptr);
 }
 
-// zMod's C5 Pro config lists five fans: more than fit, the list scrolls.
-TEST_CASE("the C5 Pro's fan rows do not overlap and scroll") {
+// Пять вентиляторов C5 Pro должны быть видны одновременно.
+TEST_CASE("the C5 Pro's five fans fit without scrolling") {
   FakeMoonraker moonraker(app::fixture("c5pro_basic.json"));
   start_c5pro(moonraker, false);
   open_fans(moonraker);
 
-  lv_obj_t *first = ui::label_container("Chamber Fan");
-  REQUIRE_MESSAGE(first != nullptr, ui::dump_screen());
+  lv_obj_t *first = fan_row("Chamber Fan");
+  CHECK(ui::find_label("Off") == nullptr);
+  CHECK(ui::find_label("Max") == nullptr);
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   lv_obj_update_layout(lv_scr_act());
   lv_obj_t *list = lv_obj_get_parent(first);
-  CHECK(lv_obj_get_child_cnt(list) > 4);
+  CHECK(lv_obj_get_child_cnt(list) == 5);
   lv_coord_t bottom = -10000;
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(list); i++) {
     lv_area_t a;
     lv_obj_get_coords(lv_obj_get_child(list, i), &a);
     INFO("row " << i << ": " << a.y1 << ".." << a.y2);
-    CHECK(a.y1 >= bottom);
+    CHECK(a.y1 > bottom);
+    CHECK(a.y1 >= 0);
+    CHECK(a.y2 < lv_obj_get_height(lv_scr_act()));
     bottom = a.y2;
+    lv_obj_t *controls = lv_obj_get_child(lv_obj_get_child(list, i), 0);
+    lv_obj_t *center = lv_obj_get_child(controls, 1);
+    lv_area_t header, slider;
+    lv_obj_get_coords(lv_obj_get_child(center, 0), &header);
+    lv_obj_get_coords(lv_obj_get_child(center, 1), &slider);
+    CHECK(header.y2 < slider.y1);
   }
-  CHECK(lv_obj_has_flag(list, LV_OBJ_FLAG_SCROLLABLE));
+  CHECK(lv_obj_get_scroll_bottom(list) <= 0);
+  CHECK_FALSE(lv_obj_has_flag(list, LV_OBJ_FLAG_SCROLLABLE));
 }
 
 namespace {
 
 // The fan screen's row names, top to bottom.
 std::vector<std::string> fan_rows(const char *first) {
-  lv_obj_t *row = ui::label_container(first);
-  REQUIRE_MESSAGE(row != nullptr, first << " not shown: " << ui::dump_screen());
+  lv_obj_t *row = fan_row(first);
   std::vector<std::string> names;
   std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
   lv_obj_t *list = lv_obj_get_parent(row);
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(list); i++) {
     lv_obj_t *r = lv_obj_get_child(list, i);
-    names.push_back(lv_label_get_text(lv_obj_get_child(r, 0)));  // the row's title
+    lv_obj_t *center = lv_obj_get_child(lv_obj_get_child(r, 0), 1);
+    names.push_back(lv_label_get_text(lv_obj_get_child(lv_obj_get_child(center, 0), 0)));
   }
   return names;
 }
