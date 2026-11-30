@@ -395,7 +395,14 @@ void PromptPanel::handle_macro_response(json &j) {
             lv_obj_set_style_pad_all(btn, 2, 0);
             lv_obj_center(label);
 
-            if (message.find("филамент") != std::string::npos || message.find("filament") != std::string::npos) {
+            if (message.find("филамент") != std::string::npos ||
+                message.find("filament") != std::string::npos ||
+                message.find("Filament") != std::string::npos ||
+                message.find("Blockierung erkannt") != std::string::npos ||
+                message.find("Blocage détecté") != std::string::npos ||
+                message.find("フィラメント") != std::string::npos ||
+                message.find("필라멘트") != std::string::npos ||
+                message.find("耗材") != std::string::npos) {
                 lv_obj_add_event_cb(btn, _handle_callback_close_filament, LV_EVENT_SHORT_CLICKED, this);
             } else if (message.find("Must home") != std::string::npos) {
                 lv_obj_t *btn_save = lv_btn_create(footer_cont);

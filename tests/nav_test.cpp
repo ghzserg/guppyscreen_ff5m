@@ -338,6 +338,80 @@ TEST_CASE("a Klipper prompt survives a print start") {
   CHECK_MESSAGE(ui::find_label("Hello") != nullptr, ui::dump_screen());
 }
 
+TEST_CASE("filament errors in all Z-Mod languages open Extrude after Close") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  start(moonraker);
+
+  // Тексты ошибок из переводов Z-Mod: окончание, остановка и комбинированный датчик.
+  const char *messages[] = {
+    "Кончился филамент", "Остановился филамент", "Кончился или остановился филамент",
+    "Filament runout detected", "Filament jam detected", "Filament runout or jam detected",
+    "Filamentende erkannt", "Blockierung erkannt", "Filamentende oder Blockierung erkannt",
+    "Fin de filament détectée", "Blocage détecté", "Fin de filament ou blocage détecté",
+    "Rilevata fine del filamento", "Rilevato blocco del filamento", "Rilevata fine del filamento o blocco",
+    "Se detectó falta de filamento", "Se detectó atasco de filamento", "Se detectó falta de filamento o atasco",
+    "フィラメント切れを検出", "フィラメントの詰まりを検出", "フィラメント切れまたは詰まりを検出",
+    "필라멘트 부족 감지", "필라멘트 막힘 감지", "필라멘트 부족/막힘 감지",
+    "检测到耗材用尽", "检测到耗材堵塞", "检测到耗材用尽或堵塞",
+    "Esgotamento de filamento detetado", "Bloqueio de filamento detetado", "Esgotamento ou bloqueio de filamento detetado",
+    "Detekován konec filamentu", "Detekováno zaseknutí filamentu", "Detekován konec nebo zaseknutí filamentu",
+    "Filament bitti algılandı", "Filament sıkışması algılandı", "Filament bitti veya sıkıştı algılandı",
+  };
+  for (const char *message : messages) {
+    CAPTURE(message);
+    ui::tap_tab(Nav::HOME);
+    REQUIRE(ui::find_label("Load") == nullptr);
+    moonraker.push_notification("notify_gcode_response", {std::string("!! ") + message});
+    REQUIRE(app::wait_until([&] { return ui::find_label(message) != nullptr; }));
+    ui::tap_label("Close");
+    REQUIRE(app::wait_until([] { return ui::find_label("Load") != nullptr &&
+                                        ui::find_label("Attention!") == nullptr; }));
+  }
+
+  ui::tap_tab(Nav::HOME);
+  moonraker.push_notification("notify_gcode_response", {"!! Filament runout detected"});
+  REQUIRE(app::wait_until([] { return ui::find_label("Close") != nullptr; }));
+  // Закрытие предупреждения командой Klipper не открывает экструдер.
+  moonraker.push_notification("notify_gcode_response", {"// action:prompt_end"});
+  REQUIRE(app::wait_until([] { return ui::find_label("Close") == nullptr; }));
+  CHECK(ui::find_label("Load") == nullptr);
+  CHECK(ui::find_label("Extrude") != nullptr);
+}
+
+TEST_CASE("AD5X automatic spool replacement keeps the print screen") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  start(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+  moonraker.push_status({{"print_stats", {{"filename", "cube.gcode"}, {"state", "printing"}}}});
+  REQUIRE(app::wait_until([] { return active_tab() == Nav::PRINT; }));
+
+  // Окончание катушки в IFS ещё не означает окончание филамента в голове.
+  moonraker.push_notification("notify_gcode_response", {"info Кончился филамент (IFS)."});
+  app::settle(moonraker);
+  CHECK(ui::find_label("COLOR") == nullptr);
+  CHECK(ui::find_label("Attention!") == nullptr);
+
+  // Аналогичная катушка найдена: принтер автоматически меняет её и продолжает печать.
+  moonraker.push_status({{"print_stats", {{"state", "paused"}}},
+                         {"pause_resume", {{"is_paused", true}}}});
+  moonraker.push_notification("notify_gcode_response", {"info Кончился филамент (Head) Загрузка аналогичного прутка для инструмента T0"});
+  moonraker.push_status({{"print_stats", {{"state", "printing"}}},
+                         {"pause_resume", {{"is_paused", false}}}});
+  app::settle(moonraker);
+  CHECK(active_tab() == Nav::PRINT);
+  CHECK(ui::find_label("COLOR") == nullptr);
+  CHECK(ui::find_label("Attention!") == nullptr);
+
+  // Аналогичной катушки нет: пользователь сам открывает экструдер кнопкой Close.
+  moonraker.push_status({{"print_stats", {{"state", "paused"}}},
+                         {"pause_resume", {{"is_paused", true}}},
+                         {"zmod_color", {{"active_tool_id", -1}}}});
+  moonraker.push_notification("notify_gcode_response", {"!! Кончился филамент (Head)"});
+  REQUIRE(app::wait_until([] { return ui::find_label("Close") != nullptr; }));
+  ui::tap_label("Close");
+  REQUIRE(app::wait_until([] { return ui::find_label("COLOR") != nullptr; }));
+  CHECK(moonraker.request_count("printer.print.resume") == 0);
+}
+
 TEST_CASE("only the nav and full screen panels sit on the screen") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   start(moonraker);
