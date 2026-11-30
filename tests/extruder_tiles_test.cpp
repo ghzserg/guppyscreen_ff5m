@@ -254,7 +254,39 @@ TEST_CASE("AD5X restores channel buttons when IFS status arrives after startup")
   CHECK(ui::find_label("T2") != nullptr);
   ui::tap_label("Load");
   REQUIRE(app::wait_until([&] { return !moonraker.gcodes().empty(); }));
-  CHECK(moonraker.gcodes().back().rfind("LOAD_FILAMENT T=2 ", 0) == 0);
+  CHECK(moonraker.gcodes().back().rfind("LOAD_FILAMENT T=0 ", 0) == 0);
+}
+
+TEST_CASE("AD5X filament actions use physical extruder T0 for every IFS channel") {
+  FakeMoonraker moonraker(app::fixture("ad5x_basic.json"));
+  open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+
+  for (int channel = 0; channel < 4; ++channel) {
+    CAPTURE(channel);
+    moonraker.push_status({{"zmod_color", {{"active_tool_id", channel}}}});
+    app::settle(moonraker);
+    size_t count = moonraker.gcodes().size();
+
+    ui::tap_label("Load");
+    REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == count + 1; }));
+    ++count;
+    CHECK(moonraker.gcodes().back().rfind("LOAD_FILAMENT T=0 ", 0) == 0);
+
+    ui::tap_label("Unload");
+    REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == count + 1; }));
+    ++count;
+    CHECK(moonraker.gcodes().back().rfind("M109 S", 0) == 0);
+    CHECK(moonraker.gcodes().back().find(" T0\n") != std::string::npos);
+
+    ui::tap_label("ColdPull");
+    REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == count + 1; }));
+    ++count;
+    CHECK(moonraker.gcodes().back() == "COLDPULL T=0");
+
+    ui::tap_label("COLOR");
+    REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == count + 1; }));
+    CHECK(moonraker.gcodes().back().rfind("_GUPPY_MACRO T=" + std::to_string(channel) + " ", 0) == 0);
+  }
 }
 
 TEST_CASE("AD5X nozzle label follows the confirmed channel while keeping the same heater") {
@@ -358,11 +390,42 @@ TEST_CASE("AD5X channel buttons match the nozzle tile and stay above the actions
     CHECK(ui::coords(obj).y1 > channels.y2);
   }
 
-  // Нажимаем именно на центр T2, а не на матрицу целиком.
-  ui::tap_at(channels.x1 + 2 * (width + gap) + width / 2,
-             (channels.y1 + channels.y2) / 2);
-  REQUIRE(app::wait_until([&] { return !moonraker.gcodes().empty(); }));
-  CHECK(moonraker.gcodes().back() == "_T_USE T=2");
+  // Каналы не меняются от нажатий и не отправляют команды.
+  for (int channel = 0; channel < 4; ++channel) {
+    ui::tap_at(channels.x1 + channel * (width + gap) + width / 2,
+               (channels.y1 + channels.y2) / 2);
+    app::settle(moonraker);
+    CHECK(moonraker.gcodes().empty());
+    std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+    CHECK_FALSE(lv_obj_has_flag(matrix, LV_OBJ_FLAG_CLICKABLE));
+    for (int i = 0; i < 4; ++i) {
+      CHECK(lv_btnmatrix_has_btn_ctrl(matrix, i, LV_BTNMATRIX_CTRL_CHECKED) == (i == 0));
+      CHECK_FALSE(lv_btnmatrix_has_btn_ctrl(matrix, i, LV_BTNMATRIX_CTRL_DISABLED));
+    }
+  }
+
+  // Подсветка меняется только по подтверждённому статусу принтера.
+  for (int active : {2, -1, 3}) {
+    moonraker.push_status({{"zmod_color", {{"active_tool_id", active}}}});
+    app::settle(moonraker);
+    ui::tap_at(channels.x1 + width / 2, (channels.y1 + channels.y2) / 2);
+    app::settle(moonraker);
+    CHECK(moonraker.gcodes().empty());
+    {
+      std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+      for (int i = 0; i < 4; ++i)
+        CHECK(lv_btnmatrix_has_btn_ctrl(matrix, i, LV_BTNMATRIX_CTRL_CHECKED) == (i == active));
+    }
+    if (active == -1) {
+      ui::tap_label("Load");
+      app::settle(moonraker);
+      CHECK(moonraker.gcodes().empty());
+    }
+  }
+
+  ui::tap_label("COLOR");
+  REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == 1; }));
+  CHECK(moonraker.gcodes().back().rfind("_GUPPY_MACRO T=3 ", 0) == 0);
 }
 
 TEST_CASE("the AD5M nozzle tile on the extruder screen is not selectable") {
