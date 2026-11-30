@@ -151,14 +151,14 @@ void FanPanel::create_fans(json &f) {
   }
 
 #ifdef GUPPY_FF5M
-  SliderContainer::stack_rows(fans_cont);  // четыре помещаются без прокрутки (у AD5M Pro их четыре)
-  if (fans.size() > 4) {
+  SliderContainer::stack_rows(fans_cont);  // пять компактных строк помещаются без прокрутки
+  if (fans.size() > 5) {
     // Больше прокручиваются друг за другом: равномерно распределённые, они бы налезали.
     lv_obj_set_flex_align(fans_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_add_flag(fans_cont, LV_OBJ_FLAG_SCROLLABLE);
   }
 #else
-  if (fans.size() > 3) {
+  if (fans.size() > 5) {
     lv_obj_add_flag(fans_cont, LV_OBJ_FLAG_SCROLLABLE);
   } else {
     lv_obj_clear_flag(fans_cont, LV_OBJ_FLAG_SCROLLABLE);

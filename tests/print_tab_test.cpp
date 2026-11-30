@@ -274,7 +274,11 @@ TEST_CASE("tapping the fan in print status opens fan controls") {
   REQUIRE(fan_button != nullptr);
 
   ui::tap(fan_button);
-  CHECK_MESSAGE(ui::find_label("Max") != nullptr, ui::dump_screen());
+  CHECK_MESSAGE(ui::find_label("Toolhead Fan ", ui::Match::Contains) != nullptr, ui::dump_screen());
+  CHECK(ui::find_label("Back Fan ", ui::Match::Contains) != nullptr);
+  CHECK(ui::find_label("Side Fan ", ui::Match::Contains) != nullptr);
+  CHECK(ui::find_shown(&lv_slider_class) != nullptr);
+  CHECK(ui::find_label("Max") == nullptr);
   CHECK(active_tab() == Nav::PRINT);
 
   ui::tap_tab(Nav::PRINT);
@@ -567,7 +571,7 @@ TEST_CASE("the print screen Limits button opens the existing limits panel") {
   REQUIRE(app::wait_until(print_screen_shown));
 
   ui::tap_label("Limits");
-  CHECK_MESSAGE(app::wait_until([] { return ui::find_label("Velocity (mm/s)") != nullptr; }), ui::dump_screen());
+  CHECK_MESSAGE(app::wait_until([] { return ui::find_label("Velocity (mm/s) ", ui::Match::Contains) != nullptr; }), ui::dump_screen());
   CHECK(active_tab() == Nav::PRINT);
 }
 
@@ -596,7 +600,7 @@ TEST_CASE("the print screen shows the acceleration above elapsed time and opens 
   }
 
   ui::tap(acceleration);
-  CHECK_MESSAGE(app::wait_until([] { return ui::find_label("Velocity (mm/s)") != nullptr; }), ui::dump_screen());
+  CHECK_MESSAGE(app::wait_until([] { return ui::find_label("Velocity (mm/s) ", ui::Match::Contains) != nullptr; }), ui::dump_screen());
 }
 
 namespace {

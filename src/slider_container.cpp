@@ -63,14 +63,13 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
                                  void * slider_user_data,
                                  std::string u)
   : cont(lv_obj_create(parent))
-  , label(lv_label_create(cont))
   , control_cont(lv_obj_create(cont))
   , off_btn(control_cont, off_btn_img, off_text, off_cb, off_cb_user_data)
   , slider_cont(lv_obj_create(control_cont))
   , slider(lv_slider_create(slider_cont))
-  , slider_value(lv_label_create(slider_cont))
   , max_btn(control_cont, max_btn_img, max_text, max_cb, max_cb_user_data)
   , unit(u)
+  , name(label_text)
 {
   delim = 1;
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -82,27 +81,33 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
   lv_obj_set_size(cont, lv_pct(100), LV_SIZE_CONTENT);
   lv_obj_align(cont, LV_ALIGN_CENTER, 0, 0);
 
-  lv_label_set_text(label, label_text);
-  lv_obj_set_width(label, LV_PCT(100));
-
   lv_obj_clear_flag(control_cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_size(control_cont, lv_pct(100), LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(control_cont, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(control_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_flex_align(control_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_all(control_cont, 0, 0);
-  lv_obj_set_style_pad_bottom(control_cont, 7, 0);
 
-  lv_obj_clear_flag(slider_cont, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(slider_cont, LV_PCT(45), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(slider_cont, 0, 0);
-
-  lv_obj_align(slider, LV_ALIGN_CENTER, 0, 0);
-  lv_obj_set_size(slider, LV_PCT(85), 20); // Ширина 85%, высота 20px
-  lv_obj_align_to(slider_value, slider, LV_ALIGN_OUT_BOTTOM_MID, 0, 30);
-
+  lv_obj_add_flag(lv_obj_get_child(off_btn.get_container(), 1), LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(lv_obj_get_child(max_btn.get_container(), 1), LV_OBJ_FLAG_HIDDEN);
   if (max_text == NULL) {
     max_btn.hide();
   }
+
+  lv_obj_clear_flag(slider_cont, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(slider_cont, lv_pct(max_text == NULL ? 75 : 45), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(slider_cont, 0, 0);
+  lv_obj_set_flex_flow(slider_cont, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(slider_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_row(slider_cont, 5, 0);
+  lv_obj_set_style_pad_bottom(slider_cont, 7, 0);
+
+  label = lv_label_create(slider_cont);
+  lv_obj_move_to_index(label, 0);
+  lv_obj_set_width(label, LV_PCT(100));
+  lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+  lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+  update_label();
+  lv_obj_set_size(slider, LV_PCT(85), 20);
 
   if (slider_cb != NULL) {
     lv_obj_add_event_cb(slider, slider_cb, LV_EVENT_RELEASED, slider_user_data);
@@ -141,7 +146,8 @@ void SliderContainer::set_range(int min_range, int max_range) {
 }
 
 void SliderContainer::set_label(const char *text) {
-  lv_label_set_text(label, text);
+  name = text;
+  update_label();
 }
 
 void SliderContainer::set_range_float(int min_range, int max_range) {
@@ -149,10 +155,14 @@ void SliderContainer::set_range_float(int min_range, int max_range) {
   lv_slider_set_range(slider, min_range, max_range);
 }
 
+void SliderContainer::update_label() {
+  lv_label_set_text(label, fmt::format("{} {}{}", name, (float)displayed_value/(float)delim, unit).c_str());
+}
+
 void SliderContainer::update_value(int value) {
-  lv_label_set_text(slider_value, fmt::format("{}{}", (float)value/(float)delim, unit).c_str());
+  displayed_value = value;
+  update_label();
   lv_slider_set_value(slider, value, LV_ANIM_ON);
-  lv_obj_align_to(slider_value, slider, LV_ALIGN_OUT_BOTTOM_MID, 0, 10);
 }
 
 void SliderContainer::handle_value_update(lv_event_t *event) {
@@ -162,15 +172,8 @@ void SliderContainer::handle_value_update(lv_event_t *event) {
 
 #ifdef GUPPY_FF5M
 void SliderContainer::stack_rows(lv_obj_t *cont) {
-  // Four rows of about 116 px in the 480 px content area: no room for the
-  // theme's padding; what is left goes between the rows.
   lv_obj_set_style_pad_ver(cont, 0, 0);
   lv_obj_set_style_pad_row(cont, 0, 0);
-  // Без отступа под кнопками: шрифт релизной сборки (без патча lvgl 0003)
-  // выше, и с ним четыре ряда на 8 px не помещались на экран.
-  for (uint32_t i = 0; i < lv_obj_get_child_cnt(cont); i++) {
-    lv_obj_set_style_pad_bottom(lv_obj_get_child(lv_obj_get_child(cont, i), 1), 0, 0);
-  }
   lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);  // they fit: no scrollbar
   end_rows(cont);

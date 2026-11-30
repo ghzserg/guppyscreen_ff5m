@@ -115,7 +115,8 @@ TEST_CASE("Screenshot: scripted") {
     REQUIRE_MESSAGE(ui::find_label("Calibrate VFA"), "C5 Pro lacks VFA calibration");
     ui::tap_tab(Nav::HOME);
     ui::tap_label("LED");
-    REQUIRE_MESSAGE(ui::find_label("Chamber Led"), "C5 Pro LED panel is empty");
+    const bool led_shown = ui::find_label("Chamber Led") || ui::find_label("Chamber Led ", ui::Match::Contains);
+    REQUIRE_MESSAGE(led_shown, "C5 Pro LED panel is empty");
   }
 
   std::string line;

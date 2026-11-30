@@ -43,8 +43,7 @@ class SliderContainer {
   ~SliderContainer();
   lv_obj_t *get_container();
 #ifdef GUPPY_FF5M
-  // A column `cont` of rows (Retract, Limits): four fit the content area
-  // without a scrollbar, no line under the last.
+  // Компактные строки без прокрутки и без линии под последней.
   static void stack_rows(lv_obj_t *cont);
   // After showing or hiding rows: the line under each but the last shown.
   static void end_rows(lv_obj_t *cont);
@@ -75,10 +74,12 @@ class SliderContainer {
   ButtonContainer off_btn;
   lv_obj_t *slider_cont;
   lv_obj_t *slider;
-  lv_obj_t *slider_value;
   ButtonContainer max_btn;
   std::string unit;
+  std::string name;
+  int displayed_value = 0;
   int delim;
+  void update_label();
 };
 
 #endif // __SLIDER_CONTAINER_H__
