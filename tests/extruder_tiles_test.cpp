@@ -245,6 +245,8 @@ TEST_CASE("AD5X restores channel buttons when IFS status arrives after startup")
   subscription["status"].erase("zmod_color");
   moonraker.set_result("printer.objects.subscribe", subscription);
   open_extruder_screen(moonraker, app::zmod_sensors("guppyconfig_ad5x.json", "AD5X"));
+  CHECK(ui::find_label("COLOR") != nullptr);
+  CHECK(ui::find_label("MACRO") == nullptr);
   CHECK_FALSE(tools_buttons_visible());
 
   moonraker.push_status({{"zmod_color", {{"total_tools", 1}, {"color_limit", 4},
@@ -437,10 +439,21 @@ TEST_CASE("the AD5M nozzle tile on the extruder screen is not selectable") {
   CHECK_FALSE(is_blue(tile("T0")));
   CHECK(has_stripe(tile("T0")));
   CHECK(ui::find_label("Remove") == nullptr);
+  CHECK(ui::find_label("MACRO") != nullptr);
+  CHECK(ui::find_label("COLOR") == nullptr);
   ui::tap(tile("T0"));
   app::settle(moonraker);
   CHECK_FALSE(is_blue(tile("T0")));
   CHECK(moonraker.gcodes().empty());
+}
+
+TEST_CASE("a printer without zmod_color uses MACRO and sends the same macro") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  open_extruder_screen(moonraker);
+  REQUIRE(ui::find_label("MACRO") != nullptr);
+  ui::tap_label("MACRO");
+  REQUIRE(app::wait_until([&] { return moonraker.gcodes().size() == 1; }));
+  CHECK(moonraker.gcodes().back().rfind("_GUPPY_MACRO T=0 ", 0) == 0);
 }
 
 TEST_CASE("the extruder screen's nozzle tile sits where Home's extruder tile does") {
