@@ -534,6 +534,17 @@ void PromptPanel::handle_macro_response(json &j) {
                         prompt_button_type = trim(prompt_button_type.substr(0, extra_pipe));
                     }
 
+                    if (prompt_button_type == "red") prompt_button_type = "error";
+                    else if (prompt_button_type == "orange") prompt_button_type = "warning";
+                    else if (prompt_button_type == "blue") prompt_button_type = "info";
+                    else if (prompt_button_type == "grey" || prompt_button_type == "gray") prompt_button_type = "secondary";
+                    else if (prompt_button_type == "green") prompt_button_type = "4CAF50";
+                    else if (prompt_button_type == "yellow") prompt_button_type = "FFEB3B";
+                    else if (prompt_button_type == "purple") prompt_button_type = "9C27B0";
+                    else if (prompt_button_type == "pink") prompt_button_type = "E91E63";
+                    else if (prompt_button_type == "black") prompt_button_type = "000000";
+                    else if (prompt_button_type == "white") prompt_button_type = "FFFFFF";
+
                     if (prompt_button_type.length() == 6 && prompt_button_type.find_first_not_of("0123456789ABCDEFabcdef") == std::string::npos) {
                         prompt_button_color = prompt_button_type;
                     }
