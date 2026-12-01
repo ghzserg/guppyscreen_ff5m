@@ -3,6 +3,7 @@
 #include "file_panel.h"
 #include "state.h"
 #include "utils.h"
+#include "theme.h"
 #include "spdlog/spdlog.h"
 
 #include <map>
@@ -99,6 +100,8 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
   lv_obj_set_grid_dsc_array(file_view, grid_main_col_dsc, grid_main_row_dsc);
   lv_obj_set_grid_cell(file_panel.get_container(), LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
   lv_obj_set_grid_cell(print_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_END, 1, 1);
+  lv_obj_add_style(print_btn.get_container(), &Theme::accent_bg, LV_PART_MAIN);
+  lv_obj_set_style_bg_color(print_btn.get_container(), lv_palette_darken(LV_PALETTE_GREY, 1), LV_STATE_DISABLED);
   lv_obj_set_grid_cell(delete_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 1, 1);
   delete_btn.disable();
   lv_obj_move_foreground(print_btn.get_container());
