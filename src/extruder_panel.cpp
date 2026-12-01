@@ -174,6 +174,11 @@ void ExtruderPanel::consume(json& j) {
   const json &status = initial ? j.at("/result/status"_json_pointer) : j["/params/0"_json_pointer];
   const auto total = status.find("zmod_color");
   if (initial) {
+#ifdef GUPPY_FF5M
+    const auto objects = State::get_instance()->get_data_copy("/printer_objs/objects"_json_pointer);
+    code_btn.set_text(std::find(objects.begin(), objects.end(), "zmod_color") != objects.end()
+                      ? "COLOR" : "MACRO");
+#endif
     total_tools = 1;
     active_tool_id = 0;
     last_rendered_tool_id = last_rendered_target = last_rendered_value = -99;
