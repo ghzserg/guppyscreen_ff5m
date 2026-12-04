@@ -95,6 +95,10 @@ msgstr "Kalibre VFA"
 msgid "Calibrate extruders"
 msgstr "Kalibre extruders"
 
+#: ../printertune_panel.cpp:55
+msgid "Calibrate docks"
+msgstr "Yuva kalibrasyonu"
+
 #: ../bedmesh_panel.cpp:188 ../button_container.cpp:130 ../print_panel.cpp:135
 #: ../print_status_panel.cpp:67 ../switch_container.cpp:98
 msgid "Cancel"

@@ -176,7 +176,8 @@ void MainPanel::init(json &j) {
   print_status_panel.get_pid_panel().show_weight_controls(has_weight);
   printertune_panel.get_bedmesh_panel().show_screw_nozzle_temp(has_weight);
   printertune_panel.show_calibrations(has({"gcode_macro CALIBRATE_EXTRUDERS"}),
-                                      has({"gcode_macro CALIBRATE_VFA"}));
+                                      has({"gcode_macro CALIBRATE_VFA"}),
+                                      has({"gcode_macro CALIBRATE_DOCK"}));
 #endif
 //  print_status_panel.get_exclude_panel().init(j);
   print_status_panel.get_retract_panel().init(j);

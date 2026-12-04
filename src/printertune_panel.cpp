@@ -60,6 +60,7 @@ PrinterTunePanel::PrinterTunePanel(KWebSocketClient &c, std::mutex &l, lv_obj_t 
 #ifdef GUPPY_FF5M
   , calibrate_extruders_btn(cont, &code_img, _("Calibrate extruders") /* "Калибровка экструдеров" */, &PrinterTunePanel::_handle_callback, this)
   , calibrate_vfa_btn(cont, &code_img, _("Calibrate VFA") /* "Калибровка VFA" */, &PrinterTunePanel::_handle_callback, this)
+  , calibrate_dock_btn(cont, &code_img, _("Calibrate docks") /* "Калибровка парковки" */, &PrinterTunePanel::_handle_callback, this)
 #endif
 #ifndef GUPPY_FF5M
   , tmc_tune_btn(cont, &motor_img, "TMC Autotune", &PrinterTunePanel::_handle_callback, this)
@@ -98,7 +99,9 @@ PrinterTunePanel::PrinterTunePanel(KWebSocketClient &c, std::mutex &l, lv_obj_t 
   lv_obj_set_grid_cell(calibrate_extruders_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 2, 1);
   lv_obj_set_grid_cell(calibrate_vfa_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 2, 1);
   lv_obj_add_flag(calibrate_extruders_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_grid_cell(calibrate_dock_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 2, 1);
   lv_obj_add_flag(calibrate_vfa_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(calibrate_dock_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
 #else
   // row 1
   lv_obj_set_grid_cell(finetune_btn.get_container(),          LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 1, 1);
@@ -167,11 +170,13 @@ void PrinterTunePanel::init(json &j) {
 }
 
 #ifdef GUPPY_FF5M
-void PrinterTunePanel::show_calibrations(bool extruders, bool vfa) {
+void PrinterTunePanel::show_calibrations(bool extruders, bool vfa, bool dock) {
   if (extruders) lv_obj_clear_flag(calibrate_extruders_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(calibrate_extruders_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
   if (vfa) lv_obj_clear_flag(calibrate_vfa_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(calibrate_vfa_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
+  if (dock) lv_obj_clear_flag(calibrate_dock_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(calibrate_dock_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
 }
 #endif
 
@@ -210,6 +215,9 @@ void PrinterTunePanel::handle_callback(lv_event_t *event) {
     } else if (btn == calibrate_vfa_btn.get_container()) {
       if (State::print_pause_active()) return;
       ws.gcode_script("CALIBRATE_VFA");
+    } else if (btn == calibrate_dock_btn.get_container()) {
+      if (State::print_pause_active()) return;
+      ws.gcode_script("CALIBRATE_DOCK");
 #endif
 #ifndef GUPPY_FF5M
     } else if (btn == tmc_tune_btn.get_container()) {
