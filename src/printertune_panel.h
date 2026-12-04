@@ -38,11 +38,11 @@ class PrinterTunePanel {
     pid_panel.set_print_locked(locked);
     bedmesh_panel.set_print_locked(locked);
 #ifdef GUPPY_FF5M
-    ButtonContainer::set_print_locked(locked, {&calibrate_extruders_btn, &calibrate_vfa_btn});
+    ButtonContainer::set_print_locked(locked, {&calibrate_extruders_btn, &calibrate_vfa_btn, &calibrate_dock_btn});
 #endif
   }
 #ifdef GUPPY_FF5M
-  void show_calibrations(bool extruders, bool vfa);
+  void show_calibrations(bool extruders, bool vfa, bool dock);
 #endif
   void handle_callback(lv_event_t *event);
 
@@ -80,6 +80,7 @@ class PrinterTunePanel {
 #ifdef GUPPY_FF5M
   ButtonContainer calibrate_extruders_btn;
   ButtonContainer calibrate_vfa_btn;
+  ButtonContainer calibrate_dock_btn;
 #endif
 #ifndef GUPPY_FF5M
   ButtonContainer tmc_tune_btn;

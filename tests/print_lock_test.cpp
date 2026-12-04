@@ -18,7 +18,7 @@ const char *printing_only_buttons[] = {
 const char *job_locked_buttons[] = {
     "G28", "G28 XY", "Motor off",
     "Save", "Calibrate", "Shake Belts", "Excitate", "PID Extruder", "PID Bed",
-    "Clear nozzle", "Screw adjustment", "80 °C", "Calibrate extruders", "Calibrate VFA",
+    "Clear nozzle", "Screw adjustment", "80 °C", "Calibrate extruders", "Calibrate VFA", "Calibrate docks",
     "Native screen", "Restore Print", "Clean", "Cold"
 };
 
@@ -192,4 +192,23 @@ TEST_CASE("axis movement sends only the relative movement macro") {
             std::string("_CLIENT_LINEAR_MOVE ") + name[0] + "=" + name[1] + "1 F=7800");
     }
   }
+}
+
+TEST_CASE("dock calibration is available when the macro is present") {
+  FakeMoonraker moonraker(app::fixture("c5pro_basic.json"));
+  app::start(moonraker, app::zmod_sensors("guppyconfig_c5pro.json", "C5Pro"));
+  app::wait_ready(moonraker);
+  ui::tap_tab(Nav::TUNE);
+  REQUIRE(ui::find_label("Calibrate docks") != nullptr);
+  ui::tap_label("Calibrate docks");
+  REQUIRE(app::wait_until([&] { return !moonraker.gcodes().empty(); }));
+  CHECK(moonraker.gcodes().back() == "CALIBRATE_DOCK");
+}
+
+TEST_CASE("dock calibration is hidden without the macro") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  app::start(moonraker);
+  app::wait_ready(moonraker);
+  ui::tap_tab(Nav::TUNE);
+  CHECK(ui::find_label("Calibrate docks") == nullptr);
 }

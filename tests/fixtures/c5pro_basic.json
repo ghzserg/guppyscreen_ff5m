@@ -34,6 +34,7 @@
       "gcode_macro END_PRINT",
       "gcode_macro LOAD_FILAMENT",
       "gcode_macro CALIBRATE_EXTRUDERS",
+      "gcode_macro CALIBRATE_DOCK",
       "gcode_macro CALIBRATE_VFA",
       "zmod_color"
     ]
@@ -99,6 +100,7 @@
     "START_PRINT": "G-Code macro",
     "LOAD_FILAMENT": "G-Code macro",
     "CALIBRATE_EXTRUDERS": "G-Code macro",
+    "CALIBRATE_DOCK": "G-Code macro",
     "CALIBRATE_VFA": "G-Code macro"
   },
   "printer.objects.subscribe": {
