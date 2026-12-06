@@ -41,6 +41,7 @@ GuppyScreen::GuppyScreen()
   : spoolman_panel(ws, lv_lock)
   , main_panel(ws, lv_lock, spoolman_panel)
   , init_panel(main_panel, main_panel.get_tune_panel().get_bedmesh_panel(), lv_lock)
+  , display_sleep_sec(Config::get_instance()->get<int32_t>("/display_sleep_sec"))
 {
   main_panel.create_panel();
   Nav::get().start();
@@ -219,11 +220,18 @@ void GuppyScreen::down() {
     lv_lock_update.unlock();
 }
 
+void GuppyScreen::set_display_sleep(int32_t seconds) {
+  std::lock_guard<std::mutex> lock(lv_lock_update);
+  if (display_sleep_sec != seconds) {
+    display_sleep_sec = seconds;
+    update_time = time(NULL);
+    update = false;
+  }
+}
+
 void GuppyScreen::loop() {
   /*Handle LitlevGL tasks (tickless mode)*/
 #if !defined(SIMULATOR) && !defined(OS_ANDROID)
-  Config *conf = Config::get_instance();
-  int32_t display_sleep = conf->get<int32_t>("/display_sleep_sec") * 1000;
   up(true);
 #endif
 
@@ -232,28 +240,27 @@ void GuppyScreen::loop() {
     uint32_t idle_ms = lv_timer_handler();  // until the next LVGL timer is due
     lv_lock.unlock();
 
+#if !defined(SIMULATOR) && !defined(OS_ANDROID)
     lv_lock_update.lock();
-    if (!update) {
+    const int32_t display_sleep = display_sleep_sec;
+    if (!update && display_sleep >= 0) {
         time_t cur_time = time(NULL);
         if (cur_time - update_time > 60 * 60 * 24)
             update_time = cur_time;
 
-        if (cur_time - update_time > (time_t)(display_sleep/1000))
+        if (cur_time - update_time > (time_t)display_sleep)
             update = true;
     }
+    const bool sleep_ready = update;
     lv_lock_update.unlock();
 
-#if !defined(SIMULATOR) && !defined(OS_ANDROID)
-    if (display_sleep != -1) {
-      if (update && lv_disp_get_inactive_time(NULL) > display_sleep) {
-        if (!is_sleeping.load()) {
-          down();
-        }
-      } else {
-        if (is_sleeping.load()) {
-          up(false);
-        }
+    if (display_sleep >= 0 && sleep_ready &&
+        lv_disp_get_inactive_time(NULL) > static_cast<uint32_t>(display_sleep) * 1000) {
+      if (!is_sleeping.load()) {
+        down();
       }
+    } else if (is_sleeping.load()) {
+      up(false);
     }
 #endif  // SIMULATOR/OS_ANDROID
 

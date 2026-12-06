@@ -33,6 +33,7 @@ class GuppyScreen {
   MainPanel main_panel;
   InitPanel init_panel;
 
+  int32_t display_sleep_sec;
   time_t update_time;
   bool update;
   std::atomic_bool is_sleeping;
@@ -48,6 +49,7 @@ class GuppyScreen {
   static GuppyScreen *get();
   static GuppyScreen *init(std::function<void(lv_color_t, lv_color_t)> hal_init);
   void loop();
+  void set_display_sleep(int32_t seconds);
   void up(bool full);
   void down();
   static void new_theme_apply_cb(lv_theme_t *th, lv_obj_t *obj);

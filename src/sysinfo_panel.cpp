@@ -40,7 +40,7 @@ static std::map<int32_t, uint32_t> sleepsec_to_dd_idx = {
   {18000, 6} // 5 hour
 };
 
-static std::map<std::string, uint32_t> sleep_label_to_sec = {
+static std::map<std::string, int32_t> sleep_label_to_sec = {
   {"None", -1}, // never
   {"5m", 300}, // 5 min
   {"10m", 600}, // 10 min
@@ -403,6 +403,7 @@ void SysInfoPanel::handle_callback(lv_event_t *e)
       {
         conf->set<int32_t>("/display_sleep_sec", el->second);
         conf->save();
+        GuppyScreen::get()->set_display_sleep(el->second);
       }
 #ifndef GUPPY_FF5M
     }
