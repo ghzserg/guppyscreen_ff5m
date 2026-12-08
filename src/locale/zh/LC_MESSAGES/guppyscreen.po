@@ -471,8 +471,8 @@ msgid "Shake Belts"
 msgstr "皮带抖动测试"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "显示已归档"
+msgid "Archived"
+msgstr "已归档"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

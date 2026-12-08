@@ -472,8 +472,8 @@ msgid "Shake Belts"
 msgstr "벨트를 흔들기"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "보관 항목 표시"
+msgid "Archived"
+msgstr "보관됨"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

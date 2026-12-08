@@ -467,8 +467,8 @@ msgid "Shake Belts"
 msgstr "Chvění řemenů"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "Zobrazit archív"
+msgid "Archived"
+msgstr "Archiv"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

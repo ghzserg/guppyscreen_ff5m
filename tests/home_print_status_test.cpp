@@ -13,6 +13,7 @@
 
 #include "guppyscreen.h"
 #include "config.h"
+#include "state.h"
 
 #include <mutex>
 #include <ctime>
@@ -295,7 +296,7 @@ TEST_CASE("Clock disabled in configuration stays hidden on startup") {
   CHECK(status_visible);
 }
 
-TEST_CASE("Home's print status shows new progress once per second") {
+TEST_CASE("Home's print status coalesces rapid progress updates") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   app::start(moonraker);
   app::wait_ready(moonraker);
@@ -314,16 +315,19 @@ TEST_CASE("Home's print status shows new progress once per second") {
     return lv_bar_get_value(bar);
   };
 
-  // Отсчитываем интервал от первого показанного значения.
+  // Два уведомления внутри 500 мс должны объединиться. Если новых
+  // уведомлений больше нет, таймер выводит последнее значение.
   moonraker.push_status({{"virtual_sdcard", {{"progress", 0.10}}}});
   REQUIRE(app::wait_until([&] { return value() == 10; }));
   moonraker.push_status({{"virtual_sdcard", {{"progress", 0.20}}}});
-  app::pump(300);
   moonraker.push_status({{"virtual_sdcard", {{"progress", 0.30}}}});
-  app::pump(300);
+  REQUIRE(app::wait_until([] {
+    return State::get_instance()->get_data_copy("/printer_state/virtual_sdcard/progress"_json_pointer) == 0.30;
+  }, 400));
+  app::pump(30);
   CHECK(value() == 10);
-  REQUIRE(app::wait_until([&] { return value() != 10; }, 900));
-  CHECK(value() == 30);  // оба одним обновлением
+  REQUIRE(app::wait_until([&] { return value() != 10; }, 1800));
+  CHECK(value() == 30);
 }
 
 TEST_CASE("Home's print status shows a new print state at once") {

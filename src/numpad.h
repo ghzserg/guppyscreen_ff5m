@@ -6,7 +6,7 @@
 
 class Numpad {
  public:
-  Numpad(lv_obj_t *parent);
+  Numpad(lv_obj_t *parent, bool floating = false);
   ~Numpad();
 
   void set_callback(std::function<void(double)> cb);

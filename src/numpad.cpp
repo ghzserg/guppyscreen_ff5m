@@ -10,7 +10,7 @@
 LV_FONT_DECLARE(notobold_32_numpad);
 #endif
 
-Numpad::Numpad(lv_obj_t *parent)
+Numpad::Numpad(lv_obj_t *parent, bool floating)
   : edit_cont(lv_obj_create(parent))
   , input(lv_textarea_create(edit_cont))
   , kb(lv_keyboard_create(edit_cont))
@@ -20,6 +20,7 @@ Numpad::Numpad(lv_obj_t *parent)
   lv_obj_add_flag(edit_cont, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(edit_cont, LV_OBJ_FLAG_HIDDEN | LV_OBJ_FLAG_CLICK_FOCUSABLE | LV_OBJ_FLAG_CLICKABLE);
 
+  if (floating) lv_obj_add_flag(edit_cont, LV_OBJ_FLAG_FLOATING);
   lv_obj_clear_flag(edit_cont, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_move_background(edit_cont);
