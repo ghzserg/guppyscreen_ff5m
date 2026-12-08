@@ -55,7 +55,7 @@ SpoolmanPanel::SpoolmanPanel(KWebSocketClient &c, std::mutex &l)
   lv_table_set_col_width(spool_table, 5, len_field_width);
 
   // Все действия в верхней строке; таблица занимает остальную высоту.
-  lv_obj_set_size(controls, LV_PCT(100), 58 * scale);
+  lv_obj_set_size(controls, LV_PCT(100), 72 * scale);
   lv_obj_set_style_pad_all(controls, 6 * scale, 0);
   lv_obj_set_style_pad_column(controls, 8 * scale, 0);
   lv_obj_clear_flag(controls, LV_OBJ_FLAG_SCROLLABLE);
@@ -63,7 +63,7 @@ SpoolmanPanel::SpoolmanPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_flex_align(controls, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_move_background(controls);
 
-  lv_obj_set_size(show_archived, 48 * scale, 28 * scale);
+  lv_obj_set_size(show_archived, 68 * scale, 48 * scale);
   lv_obj_t *archived_label = lv_label_create(controls);
   lv_label_set_text(archived_label, _("Archived") /* "Архивные" */);
   lv_obj_move_background(archived_label);
@@ -71,7 +71,7 @@ SpoolmanPanel::SpoolmanPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_clear_state(show_archived, LV_STATE_CHECKED);
   lv_obj_add_event_cb(show_archived, &SpoolmanPanel::_handle_spoolman_action, LV_EVENT_VALUE_CHANGED, this);
 
-  lv_obj_set_size(reload_btn, 44 * scale, 42 * scale);
+  lv_obj_set_size(reload_btn, 56 * scale, 60 * scale);
   lv_obj_t *label = lv_label_create(reload_btn);
   lv_label_set_text(label, LV_SYMBOL_REFRESH);
   lv_obj_center(label);
@@ -196,16 +196,21 @@ void SpoolmanPanel::refresh_lanes() {
     lv_obj_move_background(lane_controls);
     lane_select = lv_dropdown_create(lane_controls);
     lv_obj_set_width(lane_select, 0);
+    lv_obj_set_height(lane_select, 60 * scale);
     lv_obj_set_flex_grow(lane_select, 1);
+    lv_obj_t *list = lv_dropdown_get_list(lane_select);
+    lv_obj_set_style_text_line_space(list, 32 * scale, LV_PART_MAIN);
+    lv_obj_set_style_text_line_space(list, 32 * scale, LV_PART_SELECTED);
+    lv_obj_set_style_max_height(list, 360 * scale, LV_PART_MAIN);
     lv_obj_add_event_cb(lane_select, &SpoolmanPanel::_handle_spoolman_action, LV_EVENT_VALUE_CHANGED, this);
     id_btn = lv_btn_create(lane_controls);
-    lv_obj_set_size(id_btn, 48 * scale, 42 * scale);
+    lv_obj_set_size(id_btn, 60 * scale, 60 * scale);
     lv_obj_t *label = lv_label_create(id_btn);
     lv_label_set_text(label, "ID");
     lv_obj_center(label);
     lv_obj_add_event_cb(id_btn, &SpoolmanPanel::_handle_callback, LV_EVENT_SHORT_CLICKED, this);
     clear_btn = lv_btn_create(lane_controls);
-    lv_obj_set_size(clear_btn, 44 * scale, 42 * scale);
+    lv_obj_set_size(clear_btn, 56 * scale, 60 * scale);
     label = lv_label_create(clear_btn);
     lv_label_set_text(label, LV_SYMBOL_CLOSE);
     lv_obj_center(label);

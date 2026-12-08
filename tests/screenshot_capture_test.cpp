@@ -73,7 +73,9 @@ TEST_CASE("Screenshot: scripted") {
       {{"id", 43}, {"archived", false}, {"remaining_weight", 325}, {"remaining_length", 110000},
        {"filament", {{"name", "Blue PETG"}, {"material", "PETG"}, {"color_hex", "3399FF"}, {"vendor", {{"name", "Generic"}}}}}},
       {{"id", 58}, {"archived", false}, {"remaining_weight", 700}, {"remaining_length", 230000},
-       {"filament", {{"name", "Red PLA"}, {"material", "PLA"}, {"color_hex", "D04040"}, {"vendor", {{"name", "Generic"}}}}}}
+       {"filament", {{"name", "Red PLA"}, {"material", "PLA"}, {"color_hex", "D04040"}, {"vendor", {{"name", "Generic"}}}}}},
+      {{"id", 64}, {"archived", false}, {"remaining_weight", 580}, {"remaining_length", 190000},
+       {"filament", {{"name", "Orange PETG"}, {"material", "PETG"}, {"color_hex", "FF8800"}, {"vendor", {{"name", "Generic"}}}}}}
     }));
     if (c5pro || ad5x) {
       auto objects = moonraker.result("printer.objects.list");
