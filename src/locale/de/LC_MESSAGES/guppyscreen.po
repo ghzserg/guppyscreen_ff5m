@@ -472,8 +472,8 @@ msgid "Shake Belts"
 msgstr "Riemen schütteln"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "Archivierte anzeigen"
+msgid "Archived"
+msgstr "Archivierte"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

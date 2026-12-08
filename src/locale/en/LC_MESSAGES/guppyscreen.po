@@ -472,8 +472,8 @@ msgid "Shake Belts"
 msgstr "Shake Belts"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "Show Archived"
+msgid "Archived"
+msgstr "Archived"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

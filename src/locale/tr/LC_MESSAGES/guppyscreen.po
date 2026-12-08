@@ -472,8 +472,8 @@ msgid "Shake Belts"
 msgstr "Kayışları Sars"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "Arşivlenmişleri Göster"
+msgid "Archived"
+msgstr "Arşiv"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

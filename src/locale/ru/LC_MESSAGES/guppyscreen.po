@@ -472,8 +472,8 @@ msgid "Shake Belts"
 msgstr "Проверка ремней"
 
 #: ../spoolman_panel.cpp:62
-msgid "Show Archived"
-msgstr "Показать архивные"
+msgid "Archived"
+msgstr "Архивные"
 
 #: ../macros_panel.cpp:27
 msgid "Show Hidden"

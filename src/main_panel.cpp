@@ -182,6 +182,7 @@ void MainPanel::init(json &j) {
 //  print_status_panel.get_exclude_panel().init(j);
   print_status_panel.get_retract_panel().init(j);
   set_print_locked(j["/result/status/print_stats/state"_json_pointer]);
+  spoolman_panel.refresh_lanes();
 }
 
 void MainPanel::set_print_locked(const json &state) {
@@ -198,6 +199,15 @@ void MainPanel::consume(json &j) {
   static const auto state_path = "/params/0/print_stats/state"_json_pointer;
   if (j.contains(state_path) && j.at(state_path).is_string())
     set_print_locked(j.at(state_path));
+  if (j.contains("/params/0"_json_pointer) && j.at("/params/0"_json_pointer).is_object()) {
+    const auto &status = j.at("/params/0"_json_pointer);
+    for (auto it = status.begin(); it != status.end(); ++it) {
+      if (it.key() == "AFC" || it.key().rfind("AFC_lane ", 0) == 0 || (it.key() == "print_stats" && it.value().contains("state"))) {
+        spoolman_panel.refresh_lanes();
+        break;
+      }
+    }
+  }
   for (const auto &el : sensors) {
     auto target_value = j[json::json_pointer(fmt::format("/params/0/{}/target", el.first))];
     if (!target_value.is_null()) {

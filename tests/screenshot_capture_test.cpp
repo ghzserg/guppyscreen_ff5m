@@ -24,9 +24,11 @@ TEST_CASE("Screenshot: scripted") {
   REQUIRE_MESSAGE(script.good(), "Cannot open screenshot scenario: " << script_path);
   bool shaper_graphs = false;
   bool screw_adjustment = false;
+  bool spoolman = false;
   for (std::string line; std::getline(script, line);) {
     if (line == "tap Input Shaper") shaper_graphs = true;
     if (line == "tap Screw adjustment") screw_adjustment = true;
+    if (line == "tap Spoolman") spoolman = true;
   }
   script.clear();
   script.seekg(0);
@@ -59,6 +61,35 @@ TEST_CASE("Screenshot: scripted") {
       {{"ID", "4"}, {"Material", "PLA"}, {"Color", "White"}, {"HEX", "FFFFFF"}, {"hasFilament", true}}
     });
     moonraker.set_result("printer.objects.subscribe", initial);
+  }
+  if (spoolman) {
+    auto info = moonraker.result("server.info");
+    info["components"].push_back("spoolman");
+    moonraker.set_result("server.info", info);
+    moonraker.set_result("server.spoolman.get_spool_id", {{"spool_id", 43}});
+    moonraker.set_result("server.spoolman.proxy", json::array({
+      {{"id", 12}, {"archived", false}, {"remaining_weight", 850}, {"remaining_length", 285000},
+       {"filament", {{"name", "White PLA"}, {"material", "PLA"}, {"color_hex", "FFFFFF"}, {"vendor", {{"name", "Generic"}}}}}},
+      {{"id", 43}, {"archived", false}, {"remaining_weight", 325}, {"remaining_length", 110000},
+       {"filament", {{"name", "Blue PETG"}, {"material", "PETG"}, {"color_hex", "3399FF"}, {"vendor", {{"name", "Generic"}}}}}},
+      {{"id", 58}, {"archived", false}, {"remaining_weight", 700}, {"remaining_length", 230000},
+       {"filament", {{"name", "Red PLA"}, {"material", "PLA"}, {"color_hex", "D04040"}, {"vendor", {{"name", "Generic"}}}}}}
+    }));
+    if (c5pro || ad5x) {
+      auto objects = moonraker.result("printer.objects.list");
+      auto initial = moonraker.result("printer.objects.subscribe");
+      objects["objects"].push_back("AFC");
+      initial["status"]["AFC"]["lanes"] = json::array();
+      for (int i = 1; i <= 4; ++i) {
+        const auto lane = "lane" + std::to_string(i);
+        objects["objects"].push_back("AFC_lane " + lane);
+        initial["status"]["AFC"]["lanes"].push_back(lane);
+        initial["status"]["AFC_lane " + lane] = {{"load", i != 3}, {"prep", i != 3},
+            {"spool_id", i == 1 ? json(12) : i == 2 ? json(43) : json()}};
+      }
+      moonraker.set_result("printer.objects.list", objects);
+      moonraker.set_result("printer.objects.subscribe", initial);
+    }
   }
   if (screw_adjustment) {
     auto initial = moonraker.result("printer.objects.subscribe");
@@ -141,6 +172,8 @@ TEST_CASE("Screenshot: scripted") {
     } else if (command == "tap" || command == "tap_optional") {
       if (command == "tap_optional" && !ui::find_label(arg)) continue;
       ui::tap_label(arg);
+      if (arg == "Spoolman")
+        REQUIRE_MESSAGE(app::wait_until([] { return ui::table_has_row("58"); }), ui::dump_screen());
       if (arg == "Screw adjustment" &&
           (ui::find_label("Measuring bed screws…") || ui::find_label("Measure again"))) {
         REQUIRE_MESSAGE(app::wait_until([] { return ui::table_has_row("Left Far"); }), ui::dump_screen());
