@@ -199,7 +199,7 @@ TEST_CASE("an empty console history saves the first command across reconnect") {
   }
 }
 
-TEST_CASE("an expired print estimate clears all displayed ETAs") {
+TEST_CASE("an expired print estimate shows increasing negative ETAs") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   moonraker.set_result("server.files.metadata", {{"estimated_time", 600}});
   app::start(moonraker);
@@ -228,14 +228,24 @@ TEST_CASE("an expired print estimate clears all displayed ETAs") {
   ui::tap(mini);
   REQUIRE(app::wait_until([] { return ui::find_label("Pause") != nullptr; }));
 
+  moonraker.push_status({{"print_stats", {{"print_duration", 600}}}});
+  REQUIRE(app::wait_until([&] { return ui::find_label("ETA: " + KUtils::eta_string(0)) != nullptr; }));
+  CHECK(end_time() != "...");
+
   moonraker.push_status({{"print_stats", {{"print_duration", 660}}}});
   const auto elapsed = KUtils::eta_string(660);
-  REQUIRE(app::wait_until([&] { return ui::find_label(elapsed) != nullptr; }));
+  const auto overdue = "ETA: -" + KUtils::eta_string(60);
+  REQUIRE(app::wait_until([&] { return ui::find_label(overdue) != nullptr; }));
+  CHECK(ui::find_label(elapsed) != nullptr);
   CHECK(ui::find_label("ETA: " + previous_eta) == nullptr);
   CHECK(end_time() == "...");
 
   ui::tap_tab(Nav::HOME);
-  CHECK_MESSAGE(app::wait_until([] { return ui::find_label("ETA: ...", ui::Match::Contains) != nullptr; }),
+  REQUIRE_MESSAGE(app::wait_until([&] { return ui::find_label(overdue, ui::Match::Contains) != nullptr; }),
+                  ui::dump_screen());
+  moonraker.push_status({{"print_stats", {{"print_duration", 725}}}});
+  const auto later = "ETA: -" + KUtils::eta_string(125);
+  CHECK_MESSAGE(app::wait_until([&] { return ui::find_label(later, ui::Match::Contains) != nullptr; }),
                 ui::dump_screen());
 }
 
