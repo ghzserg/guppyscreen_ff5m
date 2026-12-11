@@ -920,12 +920,17 @@ void PrintStatusPanel::show_time_left(const std::string &eta) {
 }
 
 void PrintStatusPanel::update_time_progress(uint32_t time_passed) {
-    if (time_passed > estimated_time_s) {
+    if (estimated_time_s == 0) {
       if (std::strcmp(lv_label_get_text(progress_end), "...") != 0) {
         lv_label_set_text_static(progress_end, "...");
         show_time_left("...");
         mini_print_status.update_eta("...");
       }
+    } else if (time_passed > estimated_time_s) {
+      auto eta_str = "-" + KUtils::eta_string(time_passed - estimated_time_s);
+      KUtils::set_label_text(progress_end, "...");
+      show_time_left(eta_str);
+      mini_print_status.update_eta(eta_str);
     } else {
       const uint32_t remaining = estimated_time_s - time_passed;
       auto eta_str = KUtils::eta_string(remaining);
