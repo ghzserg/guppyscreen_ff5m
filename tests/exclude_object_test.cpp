@@ -410,6 +410,32 @@ TEST_CASE("exclude map buttons do not cover the map") {
   }
 }
 
+TEST_CASE("tapping the empty thumbnail frame opens the object map") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  moonraker.set_result("server.files.metadata", {
+    {"thumbnails", json::array({{{"width", 300}, {"relative_path", ".thumbs/missing.png"}}})}
+  });
+  start_printing(moonraker);
+  REQUIRE(app::wait_until([&] { return moonraker.request_count("server.files.metadata") > 0; }));
+  app::settle(moonraker);
+
+  lv_obj_t *name = ui::find_label("cubes.gcode");
+  REQUIRE(name != nullptr);
+  lv_obj_t *thumbnail;
+  {
+    std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+    thumbnail = ui::find_in(lv_obj_get_parent(name), &lv_img_class);
+    REQUIRE(thumbnail != nullptr);
+    REQUIRE(lv_img_get_src(thumbnail) == nullptr);
+    CHECK(lv_obj_get_style_outline_width(thumbnail, 0) == 1);
+  }
+  lv_area_t area = ui::coords(thumbnail);
+  CHECK(lv_area_get_width(&area) == 192);
+  CHECK(lv_area_get_height(&area) == 192);
+  ui::tap(thumbnail);
+  CHECK(app::wait_until([] { return ui::find_shown(&lv_canvas_class) != nullptr; }));
+}
+
 // Синяя рамка обозначает наличие объектов, доступных для исключения.
 TEST_CASE("print thumbnail is outlined when objects can be excluded") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));

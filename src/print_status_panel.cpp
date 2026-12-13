@@ -42,6 +42,8 @@ LV_IMG_DECLARE(pause_img);
 LV_IMG_DECLARE(resume);
 LV_IMG_DECLARE(cancel);
 
+static constexpr lv_coord_t THUMB_PX = 192;
+
 double pi() { return std::atan(1)*4; }
 
 PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
@@ -421,6 +423,8 @@ void PrintStatusPanel::reset() {
 
   // free src
 #ifdef GUPPY_FF5M
+  // Без картинки сохраняем область нажатия для исключения объектов.
+  lv_obj_set_size(thumbnail, THUMB_PX, THUMB_PX);
   lv_obj_set_style_outline_width(thumbnail, 0, 0);
 #endif
   KUtils::set_img_src(thumbnail, NULL);
@@ -611,9 +615,12 @@ void PrintStatusPanel::handle_metadata(const std::string &gcode_file, uint32_t g
     //auto screen_width = lv_disp_get_physical_hor_res(NULL);
     //uint32_t normalized_thumb_scale = ((0.34 * (double)screen_width) / (double)thumb_detail.second) * 256;
     //lv_img_set_zoom(thumbnail, normalized_thumb_scale);
-    uint32_t target_zoom = (192 * 256) / thumb_detail.second;
+    uint32_t target_zoom = (THUMB_PX * 256) / thumb_detail.second;
     // The zoom first: setting the source sizes the image (FF5M lays it out
     // zoomed); setting the zoom later doesn't.
+#ifdef GUPPY_FF5M
+    lv_obj_set_size(thumbnail, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+#endif
     lv_img_set_zoom(thumbnail, target_zoom);
     KUtils::set_img_src(thumbnail, img_path.c_str());
     mini_print_status.update_img(img_path, thumb_detail.second);
