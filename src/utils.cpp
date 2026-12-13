@@ -118,6 +118,7 @@ namespace KUtils {
         spdlog::debug("running locally, skipping thumbnail downloads");
         auto gcode_root = get_root_path("gcodes");
         fullpath = fmt::format("{}/{}", gcode_root, relative_path);
+        if (access(fullpath.c_str(), R_OK) != 0) return {"", 0};
       } else {
         std::string thumb_url = fmt::format("http://{}:{}/server/files/gcodes/{}",
                                             df_host,
@@ -129,6 +130,7 @@ namespace KUtils {
         spdlog::debug("thumb url {}", thumb_url);
         auto size = requests::downloadFile(thumb_url.c_str(), fullpath.c_str());
         spdlog::trace("downloaded size {}", size);
+        if (size == 0) return {"", 0};
       }
 
       return std::make_pair(fullpath, thumb_width);
