@@ -1,6 +1,9 @@
 #include "led_panel.h"
 #include "nav.h"
 #include "state.h"
+#ifdef GUPPY_FF5M
+#include "config.h"
+#endif
 #include "utils.h"
 #include "spdlog/spdlog.h"
 
@@ -86,6 +89,57 @@ void LedPanel::init(json &l) {
   }
 
 }
+
+#ifdef GUPPY_FF5M
+bool LedPanel::quick_available() const {
+  return leds.size() == 1 &&
+    State::get_instance()->has_data("/printer_state/save_variables/variables"_json_pointer);
+}
+
+int LedPanel::quick_brightness() {
+  const auto value = State::get_instance()->get_data_copy("/printer_state/save_variables/variables/led"_json_pointer);
+  if (value.is_number_integer() && value >= 0 && value <= 100)
+    return value.get<int>();
+  return 50;
+}
+
+std::optional<double> LedPanel::quick_value() const {
+  const auto &key = leds.begin()->first;
+  const auto value = State::get_instance()->get_data_copy(json::json_pointer(
+    fmt::format("/printer_state/{}/{}", key, key.rfind("output_pin ", 0) == 0 ? "value" : "color_data/0/3")));
+  if (value.is_number())
+    return value.get<double>();
+  return std::nullopt;
+}
+
+std::string LedPanel::brightness_command(int brightness) const {
+  const auto &key = leds.begin()->first;
+  const auto name = KUtils::get_obj_name(key);
+  return key.rfind("output_pin ", 0) == 0
+    ? fmt::format("SET_PIN PIN={} VALUE={}", name, brightness / 100.0)
+    : fmt::format("SET_LED LED={} WHITE={}", name, brightness / 100.0);
+}
+
+bool LedPanel::quick_toggle() {
+  if (!Config::get_instance()->get<bool>("/quick_led_control") || !quick_available())
+    return false;
+  const auto value = quick_value();
+  if (!value)
+    return false;
+  const int brightness = quick_brightness();
+  ws.gcode_script(brightness_command(*value > 0 ? 0 : brightness > 0 ? brightness : 50));
+  return true;
+}
+
+void LedPanel::save_quick_brightness(int brightness) {
+  if (!quick_available() || brightness < 10 || brightness > 100 || brightness == quick_brightness())
+    return;
+  auto script = fmt::format("SAVE_VARIABLE VARIABLE=led VALUE={}", brightness);
+  if (quick_value().value_or(0) > 0)
+    script += "\n" + brightness_command(brightness);
+  ws.gcode_script(script);
+}
+#endif
 
 void LedPanel::foreground() {
   for (auto &l : leds) {

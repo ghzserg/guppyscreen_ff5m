@@ -647,3 +647,11 @@ msgstr "Жёлтая"
 
 #~ msgid "Status"
 #~ msgstr "Статус"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "Быстрое управление LED"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "Яркость LED"

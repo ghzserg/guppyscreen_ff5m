@@ -27,6 +27,7 @@ class State : public NotifyConsumer {
   // A copy made under the lock, for readers on another thread than the
   // websocket one (get_data's reference outlives the lock).
   json get_data_copy(const json::json_pointer &ptr);
+  bool has_data(const json::json_pointer &ptr);
 
   void consume(json &j);
 

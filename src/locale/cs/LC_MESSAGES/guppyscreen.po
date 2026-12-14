@@ -639,3 +639,11 @@ msgstr "Žlutá"
 
 #~ msgid "Status"
 #~ msgstr "Stav"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "Rychlé ovládání LED"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "Jas LED"

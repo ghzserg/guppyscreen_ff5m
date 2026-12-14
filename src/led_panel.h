@@ -9,6 +9,9 @@
 
 #include <mutex>
 #include <map>
+#ifdef GUPPY_FF5M
+#include <optional>
+#endif
 
 class LedPanel : public NotifyConsumer {
  public:
@@ -20,6 +23,12 @@ class LedPanel : public NotifyConsumer {
   lv_obj_t *get_container();
   void init(json&);
   void foreground();
+#ifdef GUPPY_FF5M
+  bool quick_available() const;
+  static int quick_brightness();
+  bool quick_toggle();
+  void save_quick_brightness(int brightness);
+#endif
   void handle_led_update(lv_event_t *event);
   void handle_led_update_generic(lv_event_t *event);
 
@@ -36,6 +45,10 @@ class LedPanel : public NotifyConsumer {
 
 
  private:
+#ifdef GUPPY_FF5M
+  std::optional<double> quick_value() const;
+  std::string brightness_command(int brightness) const;
+#endif
   KWebSocketClient &ws;
   lv_obj_t *ledpanel_cont;
   lv_obj_t *leds_cont;

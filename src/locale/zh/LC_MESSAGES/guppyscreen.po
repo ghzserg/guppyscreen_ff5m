@@ -643,3 +643,11 @@ msgstr "黄色"
 
 #~ msgid "Status"
 #~ msgstr "状态"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "LED 快捷控制"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "LED 亮度"

@@ -606,3 +606,11 @@ msgstr ""
 #: ../sysinfo_panel.cpp
 msgid "Yellow"
 msgstr ""
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr ""
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr ""

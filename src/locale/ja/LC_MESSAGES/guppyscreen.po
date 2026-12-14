@@ -644,3 +644,11 @@ msgstr "黄"
 
 #~ msgid "Status"
 #~ msgstr "状態"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "LED簡易操作"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "LEDの明るさ"

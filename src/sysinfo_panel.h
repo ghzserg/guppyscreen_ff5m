@@ -8,11 +8,15 @@
 #include <vector>
 #include <string>
 #include "websocket_client.h"
+#ifdef GUPPY_FF5M
+class LedPanel;
+#endif
 
 class SysInfoPanel {
  public:
   SysInfoPanel(KWebSocketClient &c
 #ifdef GUPPY_FF5M
+               , LedPanel &led_panel
                , std::function<void(bool)> clock_changed
                , std::function<void()> filament_colors_changed
                , std::function<void()> chart_max_changed_cb
@@ -21,6 +25,9 @@ class SysInfoPanel {
   ~SysInfoPanel();
 
   void foreground();
+#ifdef GUPPY_FF5M
+  void refresh_led_brightness();
+#endif
   void handle_callback(lv_event_t *event);
 
   static void _handle_callback(lv_event_t *event) {
@@ -40,6 +47,13 @@ class SysInfoPanel {
 #ifdef GUPPY_FF5M
   lv_obj_t *disp_brightness_cont;
   lv_obj_t *disp_brightness_dd;
+  LedPanel &led_panel;
+  lv_obj_t *quick_led_cont;
+  lv_obj_t *quick_led_toggle;
+  lv_obj_t *led_brightness_cont;
+  lv_obj_t *led_brightness_dd;
+  int shown_led_brightness = -1;
+  void show_quick_led();
 #endif
 
   lv_obj_t *ll_cont;

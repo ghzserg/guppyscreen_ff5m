@@ -644,3 +644,11 @@ msgstr "Sarı"
 
 #~ msgid "Status"
 #~ msgstr "Durum"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "Hızlı LED kontrolü"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "LED parlaklığı"

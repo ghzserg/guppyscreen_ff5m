@@ -78,6 +78,11 @@ json State::get_data_copy(const json::json_pointer &ptr) {
   return data.contains(ptr) ? data.at(ptr) : json();
 }
 
+bool State::has_data(const json::json_pointer &ptr) {
+  std::lock_guard<std::mutex> guard(lock);
+  return data.contains(ptr) && !data.at(ptr).is_null();
+}
+
 bool State::print_active() {
   return get_instance()->get_data_copy("/printer_state/print_stats/state"_json_pointer) == "printing";
 }

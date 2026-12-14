@@ -11,6 +11,7 @@
 #include "guppyscreen.h"
 #ifdef GUPPY_FF5M
 #include "sensor_container.h"
+#include "led_panel.h"
 #endif
 
 #include <algorithm>
@@ -52,6 +53,7 @@ static std::map<std::string, int32_t> sleep_label_to_sec = {
 
 SysInfoPanel::SysInfoPanel(KWebSocketClient &c
 #ifdef GUPPY_FF5M
+                            , LedPanel &led_panel
                             , std::function<void(bool)> clock_changed_cb
                             , std::function<void()> filament_colors_changed_cb
                             , std::function<void()> chart_max_changed_cb
@@ -68,6 +70,11 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
 #ifdef GUPPY_FF5M
   , disp_brightness_cont(lv_obj_create(left_cont))
   , disp_brightness_dd(lv_dropdown_create(disp_brightness_cont))
+  , led_panel(led_panel)
+  , quick_led_cont(lv_obj_create(right_cont))
+  , quick_led_toggle(lv_switch_create(quick_led_cont))
+  , led_brightness_cont(lv_obj_create(right_cont))
+  , led_brightness_dd(lv_dropdown_create(led_brightness_cont))
 #endif
 
     // log level
@@ -307,6 +314,33 @@ SysInfoPanel::SysInfoPanel(KWebSocketClient &c
   lv_obj_add_event_cb(theme_dd, &SysInfoPanel::_handle_callback,
                       LV_EVENT_VALUE_CHANGED, this);
 
+#ifdef GUPPY_FF5M
+  lv_obj_move_to_index(quick_led_cont, 1);
+  lv_obj_set_size(quick_led_cont, LV_PCT(100), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(quick_led_cont, 0, 0);
+  l = lv_label_create(quick_led_cont);
+  lv_label_set_text(l, _("Quick LED control"));
+  lv_obj_set_width(l, lv_pct(58));
+  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
+  lv_obj_align(quick_led_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  if (conf->get<bool>("/quick_led_control"))
+    lv_obj_add_state(quick_led_toggle, LV_STATE_CHECKED);
+  lv_obj_add_event_cb(quick_led_toggle, &SysInfoPanel::_handle_callback, LV_EVENT_VALUE_CHANGED, this);
+
+  lv_obj_move_to_index(led_brightness_cont, 2);
+  lv_obj_set_size(led_brightness_cont, LV_PCT(100), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(led_brightness_cont, 0, 0);
+  l = lv_label_create(led_brightness_cont);
+  lv_label_set_text(l, _("LED brightness"));
+  lv_obj_set_width(l, lv_pct(54));
+  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
+  lv_obj_set_width(led_brightness_dd, lv_pct(44));
+  lv_obj_align(led_brightness_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_add_event_cb(led_brightness_dd, &SysInfoPanel::_handle_callback, LV_EVENT_VALUE_CHANGED, this);
+  lv_obj_add_flag(quick_led_cont, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(led_brightness_cont, LV_OBJ_FLAG_HIDDEN);
+#endif
+
 }
 
 SysInfoPanel::~SysInfoPanel() {
@@ -324,6 +358,8 @@ void SysInfoPanel::foreground() {
   else
     lv_obj_add_flag(filament_colors_cont, LV_OBJ_FLAG_HIDDEN);
   show_chart_max();  // по умолчанию зависит от числа экструдеров, известного после подключения
+  shown_led_brightness = -1;
+  show_quick_led();
 #endif
 
   auto ifaces = KUtils::get_interfaces();
@@ -338,6 +374,42 @@ void SysInfoPanel::foreground() {
 }
 
 #ifdef GUPPY_FF5M
+void SysInfoPanel::show_quick_led() {
+  if (!led_panel.quick_available()) {
+    lv_obj_add_flag(quick_led_cont, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(led_brightness_cont, LV_OBJ_FLAG_HIDDEN);
+    return;
+  }
+  lv_obj_clear_flag(quick_led_cont, LV_OBJ_FLAG_HIDDEN);
+  if (Config::get_instance()->get<bool>("/quick_led_control")) {
+    lv_obj_clear_flag(led_brightness_cont, LV_OBJ_FLAG_HIDDEN);
+    refresh_led_brightness();
+  } else {
+    lv_obj_add_flag(led_brightness_cont, LV_OBJ_FLAG_HIDDEN);
+  }
+}
+
+void SysInfoPanel::refresh_led_brightness() {
+  if (lv_obj_has_flag(led_brightness_cont, LV_OBJ_FLAG_HIDDEN))
+    return;
+  const int brightness = LedPanel::quick_brightness();
+  if (brightness == shown_led_brightness)
+    return;
+  shown_led_brightness = brightness;
+  std::string options;
+  uint16_t selected = 0, index = 0;
+  // Не округляем значение, заданное через Z-Mod (например, 25% или 0%).
+  for (int i = 0; i <= 100; ++i) {
+    if (i != brightness && (i == 0 || i % 10 != 0)) continue;
+    if (!options.empty()) options += '\n';
+    options += fmt::format("{}%", i);
+    if (i == brightness) selected = index;
+    ++index;
+  }
+  lv_dropdown_set_options(led_brightness_dd, options.c_str());
+  lv_dropdown_set_selected(led_brightness_dd, selected);
+}
+
 void SysInfoPanel::show_chart_max() {
   const auto &options = SensorContainer::chart_max_options();
   // chart_max_temp всегда один из вариантов.
@@ -387,6 +459,16 @@ void SysInfoPanel::handle_callback(lv_event_t *e)
       conf->set<bool>("/use_filament_colors", lv_obj_has_state(filament_colors_toggle, LV_STATE_CHECKED));
       conf->save();
       filament_colors_changed();
+    } else if (obj == quick_led_toggle) {
+      conf->set<bool>("/quick_led_control", lv_obj_has_state(quick_led_toggle, LV_STATE_CHECKED));
+      conf->save();
+      shown_led_brightness = -1;
+      show_quick_led();
+    } else if (obj == led_brightness_dd) {
+      char buf[5];
+      lv_dropdown_get_selected_str(led_brightness_dd, buf, sizeof(buf));
+      led_panel.save_quick_brightness(atoi(buf));
+      shown_led_brightness = -1;
     } else if (obj == chart_max_dd) {
       // Варианты списка — chart_max_options по порядку.
       conf->set<int32_t>("/chart_max_temp", SensorContainer::chart_max_options()[lv_dropdown_get_selected(chart_max_dd)]);

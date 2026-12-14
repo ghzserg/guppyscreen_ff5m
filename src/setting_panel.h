@@ -27,12 +27,16 @@ class SettingPanel {
   SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
                std::function<void()> open_macros, std::function<void()> open_console
 #ifdef GUPPY_FF5M
+               , LedPanel &led_panel
                , std::function<void(bool)> clock_changed
                , std::function<void()> filament_colors_changed
                , std::function<void()> chart_max_changed
 #endif
                );
   ~SettingPanel();
+#ifdef GUPPY_FF5M
+  void refresh_led_brightness() { sysinfo_panel.refresh_led_brightness(); }
+#endif
 
   lv_obj_t *get_container();
   void set_print_locked(bool locked) {
