@@ -55,6 +55,7 @@ MainPanel::MainPanel(KWebSocketClient &websocket,
   , console_panel(ws, lock, console_tab)
   , setting_panel(websocket, lock, setting_tab, [this]() { open_macros(); }, [this]() { open_console(); }
 #ifdef GUPPY_FF5M
+                  , led_panel
                   , [this](bool enabled) { print_status_panel.set_clock_enabled(enabled); }
                   , [this]() { refresh_filament_colors(); }
                   , [this]() { SensorContainer::set_chart_max(temp_chart, SensorContainer::chart_max_temp()); }
@@ -223,6 +224,8 @@ void MainPanel::consume(json &j) {
     }
   }
 #ifdef GUPPY_FF5M
+  if (j.contains("/params/0/save_variables/variables"_json_pointer))
+    setting_panel.refresh_led_brightness();
   if (j.contains("/params/0/zmod_color/slots"_json_pointer))
     update_filament_colors(j.at("/params/0/zmod_color/slots"_json_pointer));
 #endif
@@ -257,6 +260,9 @@ void MainPanel::handle_fanpanel_cb(lv_event_t *event) {
 void MainPanel::handle_ledpanel_cb(lv_event_t *event) {
   if (lv_event_get_code(event) == LV_EVENT_SHORT_CLICKED) {
     spdlog::trace("clicked led panel");
+#ifdef GUPPY_FF5M
+    if (led_panel.quick_toggle()) return;
+#endif
     led_panel.foreground();
   }
 }

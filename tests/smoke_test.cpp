@@ -27,7 +27,7 @@ TEST_CASE("Chamber LED is present in every printer fixture and opens on AD5M") {
   }
 
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
-  app::start(moonraker);
+  app::start(moonraker, {{"quick_led_control", false}});
   app::wait_ready(moonraker);
   ui::tap_label("LED");
   CHECK_MESSAGE(ui::find_label("Chamber Led ", ui::Match::Contains) != nullptr, "LED panel is empty");

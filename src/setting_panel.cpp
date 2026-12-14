@@ -34,6 +34,7 @@ LV_IMG_DECLARE(print);
 SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
                            std::function<void()> open_macros_cb, std::function<void()> open_console_cb
 #ifdef GUPPY_FF5M
+                           , LedPanel &led_panel
                            , std::function<void(bool)> clock_changed
                            , std::function<void()> filament_colors_changed
                            , std::function<void()> chart_max_changed
@@ -48,6 +49,7 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
 #endif
   , sysinfo_panel(c
 #ifdef GUPPY_FF5M
+                  , led_panel
                   , std::move(clock_changed)
                   , std::move(filament_colors_changed)
                   , std::move(chart_max_changed)

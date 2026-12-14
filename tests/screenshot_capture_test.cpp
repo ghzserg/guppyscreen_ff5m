@@ -6,6 +6,7 @@
 #include "ui.h"
 
 #include "guppyscreen.h"
+#include "config.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -142,12 +143,28 @@ TEST_CASE("Screenshot: scripted") {
   }
   app::start(moonraker, settings);
   app::wait_ready(moonraker);
+  // Штатное окно LED для галереи; не меняем настройку для остальных снимков.
+  const auto open_led_panel = [] {
+    auto *conf = Config::get_instance();
+    bool quick_led;
+    {
+      std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+      // В базовой версии при сравнении до/после параметра ещё нет.
+      quick_led = conf->get_json("/quick_led_control") == true;
+      if (quick_led) conf->set<bool>("/quick_led_control", false);
+    }
+    ui::tap_label("LED");
+    {
+      std::lock_guard<std::mutex> lock(GuppyScreen::get()->get_lock());
+      if (quick_led) conf->set<bool>("/quick_led_control", true);
+    }
+  };
   if (c5pro) {
     ui::tap_tab(Nav::TUNE);
     REQUIRE_MESSAGE(ui::find_label("Calibrate extruders"), "C5 Pro lacks extruder calibration");
     REQUIRE_MESSAGE(ui::find_label("Calibrate VFA"), "C5 Pro lacks VFA calibration");
     ui::tap_tab(Nav::HOME);
-    ui::tap_label("LED");
+    open_led_panel();
     const bool led_shown = ui::find_label("Chamber Led") || ui::find_label("Chamber Led ", ui::Match::Contains);
     REQUIRE_MESSAGE(led_shown, "C5 Pro LED panel is empty");
   }
@@ -173,7 +190,8 @@ TEST_CASE("Screenshot: scripted") {
       else FAIL("Unknown tab: " << arg);
     } else if (command == "tap" || command == "tap_optional") {
       if (command == "tap_optional" && !ui::find_label(arg)) continue;
-      ui::tap_label(arg);
+      if (arg == "LED") open_led_panel();
+      else ui::tap_label(arg);
       if (arg == "Spoolman")
         REQUIRE_MESSAGE(app::wait_until([] { return ui::table_has_row("58"); }), ui::dump_screen());
       if (arg == "Screw adjustment" &&

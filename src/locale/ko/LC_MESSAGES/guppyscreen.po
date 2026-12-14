@@ -644,3 +644,11 @@ msgstr "노랑"
 
 #~ msgid "Status"
 #~ msgstr "상태"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "LED 빠른 제어"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "LED 밝기"

@@ -157,6 +157,8 @@ void Config::init(std::string config_path, const std::string thumbdir) {
 #ifdef GUPPY_FF5M
   auto &filament_colors = data["/use_filament_colors"_json_pointer];
   if (filament_colors.is_null()) filament_colors = true;
+  auto &quick_led = data["/quick_led_control"_json_pointer];
+  if (quick_led.is_null()) quick_led = true;
 #endif
 
   auto &screw_nozzle_temp = data["/screw_nozzle_temp"_json_pointer];

@@ -644,3 +644,11 @@ msgstr "Amarillo"
 
 #~ msgid "Status"
 #~ msgstr "Estado"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "Control rápido de LED"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "Brillo LED"

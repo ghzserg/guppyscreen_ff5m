@@ -645,3 +645,11 @@ msgstr "Jaune"
 
 #~ msgid "Status"
 #~ msgstr "Statut"
+
+#: ../sysinfo_panel.cpp
+msgid "Quick LED control"
+msgstr "Commande LED rapide"
+
+#: ../sysinfo_panel.cpp
+msgid "LED brightness"
+msgstr "Luminosité LED"
