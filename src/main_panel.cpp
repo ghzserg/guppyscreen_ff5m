@@ -131,6 +131,9 @@ void MainPanel::init(json &j) {
   SensorContainer::set_chart_max(temp_chart, SensorContainer::chart_max_temp());
 #endif
   homing_panel.update_motion_status();
+#if defined(GUPPY_FF5M) && !defined(ZBOLT)
+  led_panel.update_icon(led_btn, j.at("/result/status"_json_pointer), true);
+#endif
   for (const auto &el : sensors) {
     auto target_value = j[json::json_pointer(fmt::format("/result/status/{}/target", el.first))];
     if (!target_value.is_null()) {
@@ -202,6 +205,9 @@ void MainPanel::consume(json &j) {
     set_print_locked(j.at(state_path));
   if (j.contains("/params/0"_json_pointer) && j.at("/params/0"_json_pointer).is_object()) {
     const auto &status = j.at("/params/0"_json_pointer);
+#if defined(GUPPY_FF5M) && !defined(ZBOLT)
+    led_panel.update_icon(led_btn, status);
+#endif
     for (auto it = status.begin(); it != status.end(); ++it) {
       if (it.key() == "AFC" || it.key().rfind("AFC_lane ", 0) == 0 || (it.key() == "print_stats" && it.value().contains("state"))) {
         spoolman_panel.refresh_lanes();

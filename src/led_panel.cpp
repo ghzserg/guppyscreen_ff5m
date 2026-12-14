@@ -9,6 +9,9 @@
 
 LV_IMG_DECLARE(cancel);
 LV_IMG_DECLARE(light_img);
+#if defined(GUPPY_FF5M) && !defined(ZBOLT)
+LV_IMG_DECLARE(light_off);
+#endif
 
 LedPanel::LedPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   : NotifyConsumer(lock)
@@ -89,6 +92,28 @@ void LedPanel::init(json &l) {
   }
 
 }
+
+#if defined(GUPPY_FF5M) && !defined(ZBOLT)
+void LedPanel::update_icon(ButtonContainer &button, const json &status, bool initial) {
+  const void *image = &light_img;
+  if (leds.size() == 1) {
+    const auto &key = leds.begin()->first;
+    const auto it = status.find(key);
+    static const auto pin_value = "/value"_json_pointer;
+    static const auto led_value = "/color_data/0/3"_json_pointer;
+    const auto &path = key.rfind("output_pin ", 0) == 0 ? pin_value : led_value;
+    if (it != status.end() && it->contains(path) && it->at(path).is_number()) {
+      if (it->at(path).get<double>() == 0.0) image = &light_off;
+    } else if (!initial) {
+      return;
+    }
+  } else if (!initial) {
+    return;
+  }
+  if (lv_imgbtn_get_src_middle(button.get_button(), LV_IMGBTN_STATE_RELEASED) != image)
+    button.set_image(image);
+}
+#endif
 
 #ifdef GUPPY_FF5M
 bool LedPanel::quick_available() const {

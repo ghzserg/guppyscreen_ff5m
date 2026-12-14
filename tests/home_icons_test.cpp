@@ -23,6 +23,8 @@ LV_IMG_DECLARE(speed_img);
 LV_IMG_DECLARE(speed_up_img);
 LV_IMG_DECLARE(fine_tune_img);
 LV_IMG_DECLARE(extrude_img);
+LV_IMG_DECLARE(light_img);
+LV_IMG_DECLARE(light_off);
 
 namespace {
 
@@ -83,4 +85,42 @@ TEST_CASE("Extrude on Home shows the icon of the Load button") {
   REQUIRE(load.size() == 1);
   CHECK(load[0] == &extrude_img);
   CHECK(extrude[0] == load[0]);
+}
+
+TEST_CASE("single LED icon follows actual light state even with quick control disabled") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  auto initial = moonraker.result("printer.objects.subscribe");
+  initial["status"]["led chamber_led"]["color_data"] = {{0.0, 0.0, 0.0, 0.0}};
+  moonraker.set_result("printer.objects.subscribe", initial);
+  app::start(moonraker, {{"quick_led_control", false}});
+  app::wait_ready(moonraker);
+
+  const auto icon_is = [](const void *expected) {
+    const auto images = button_images("LED");
+    return images.size() == 1 && images[0] == expected;
+  };
+  CHECK(icon_is(&light_off));
+  moonraker.push_status({{"led chamber_led", {{"color_data", {{0.0, 0.0, 0.0, 0.25}}}}}});
+  REQUIRE(app::wait_until([&] { return icon_is(&light_img); }));
+  moonraker.push_status({{"save_variables", {{"variables", {{"led", 0}}}}}});
+  app::settle(moonraker);
+  CHECK(icon_is(&light_img));
+  moonraker.push_status({{"led chamber_led", {{"color_data", {{0.0, 0.0, 0.0, 0.0}}}}}});
+  CHECK(app::wait_until([&] { return icon_is(&light_off); }));
+}
+
+TEST_CASE("multiple LEDs keep the standard light icon") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  auto objects = moonraker.result("printer.objects.list");
+  objects["objects"].push_back("led second");
+  moonraker.set_result("printer.objects.list", objects);
+  auto initial = moonraker.result("printer.objects.subscribe");
+  initial["status"]["led chamber_led"]["color_data"] = {{0.0, 0.0, 0.0, 0.0}};
+  initial["status"]["led second"] = {{"color_data", {{0.0, 0.0, 0.0, 0.0}}}};
+  moonraker.set_result("printer.objects.subscribe", initial);
+  app::start(moonraker);
+  app::wait_ready(moonraker);
+  const auto images = button_images("LED");
+  REQUIRE(images.size() == 1);
+  CHECK(images[0] == &light_img);
 }

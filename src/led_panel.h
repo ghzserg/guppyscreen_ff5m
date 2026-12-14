@@ -23,6 +23,9 @@ class LedPanel : public NotifyConsumer {
   lv_obj_t *get_container();
   void init(json&);
   void foreground();
+#if defined(GUPPY_FF5M) && !defined(ZBOLT)
+  void update_icon(ButtonContainer &button, const json &status, bool initial = false);
+#endif
 #ifdef GUPPY_FF5M
   bool quick_available() const;
   static int quick_brightness();
