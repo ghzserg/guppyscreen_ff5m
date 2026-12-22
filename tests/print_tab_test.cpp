@@ -118,7 +118,7 @@ TEST_CASE("a print start shows the print screen") {
   CHECK(ui::find_label("Stop") == nullptr);
 }
 
-TEST_CASE("Print tab returns to the file list when the print completes") {
+TEST_CASE("a completed print returns to Home") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   FakePrinter printer(moonraker, test_files(), fast(1.5));
   app::start(moonraker);
@@ -126,8 +126,10 @@ TEST_CASE("Print tab returns to the file list when the print completes") {
 
   start_print(moonraker);
   REQUIRE(app::wait_until([] { return print_state() == "complete"; }, 10000));
+  CHECK(app::wait_until([] { return active_tab() == Nav::HOME; }));
+  CHECK(!file_list_shown());
+  ui::tap_tab(Nav::PRINT);
   CHECK_MESSAGE(app::wait_until(file_list_shown), ui::dump_screen());
-  CHECK(active_tab() == Nav::PRINT);
 }
 
 TEST_CASE("a completed print closes Fine Tune over the print screen") {
@@ -141,7 +143,8 @@ TEST_CASE("a completed print closes Fine Tune over the print screen") {
   ui::tap_label("Fine Tune");
   REQUIRE_MESSAGE(app::wait_until([] { return ui::find_label("Speed Reset") != nullptr; }), ui::dump_screen());
   REQUIRE(app::wait_until([] { return print_state() == "complete"; }, 10000));
-  CHECK_MESSAGE(app::wait_until(file_list_shown), ui::dump_screen());
+  CHECK(app::wait_until([] { return active_tab() == Nav::HOME; }));
+  CHECK(!file_list_shown());
   CHECK(ui::find_label("Speed Reset") == nullptr);
 }
 
@@ -235,7 +238,7 @@ TEST_CASE("Cancel keeps the print screen until Klipper reports it") {
 
   push_print(moonraker, {{"state", "cancelled"}});
   CHECK(!print_screen_shown());
-  CHECK(active_tab() == Nav::PRINT);  // the file list now
+  CHECK(active_tab() == Nav::HOME);
 }
 
 TEST_CASE("empty filename does not activate the Print tab") {
@@ -358,10 +361,43 @@ TEST_CASE("a file selected without printing keeps the file list") {
   CHECK_MESSAGE(!print_screen_shown(), ui::dump_screen());
 }
 
+TEST_CASE("a successful local start opens the print screen before the printing notification") {
+  FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
+  moonraker.set_result("server.files.list", json::array({
+    {{"path", "cube.gcode"}, {"modified", 123}}
+  }));
+  moonraker.set_result("server.files.metadata",
+                       {{"modified", 123}, {"size", 1024}, {"thumbnails", json::array()}});
+  moonraker.set_result("printer.print.start", FakeMoonraker::error(400, "start failed"));
+  app::start(moonraker);
+  app::wait_ready(moonraker);
+  ui::tap_tab(Nav::PRINT);
+  REQUIRE(app::wait_until(file_list_shown));
+
+  ui::tap_label("Print");
+  REQUIRE(app::wait_until([&] { return moonraker.request_count("printer.print.start") == 1; }));
+  app::settle(moonraker);
+  CHECK(file_list_shown());
+  CHECK(print_state() == "standby");
+
+  moonraker.set_result("printer.print.start", "ok");
+  ui::tap_label("Print");
+  REQUIRE(app::wait_until([&] { return moonraker.request_count("printer.print.start") == 2; }));
+  REQUIRE_MESSAGE(app::wait_until([] { return ui::find_label("Cancel") != nullptr; }), ui::dump_screen());
+  CHECK(!file_list_shown());
+  CHECK(active_tab() == Nav::PRINT);
+  CHECK(print_state() == "standby");
+
+  push_print(moonraker, {{"filename", "cube.gcode"}, {"state", "printing"}});
+  CHECK_MESSAGE(print_screen_shown(), ui::dump_screen());
+  push_print(moonraker, {{"state", "complete"}});
+  CHECK(active_tab() == Nav::HOME);
+}
+
 TEST_CASE("a double tap on Print starts one print") {
   FakeMoonraker moonraker(app::fixture("ad5m_basic.json"));
   FakePrinter::Options o = fast(30);
-  o.tick_ms = 1000;  // Klipper is slow to report printing: the list stays up
+  o.tick_ms = 1000;  // Klipper is slow to report printing
   FakePrinter printer(moonraker, test_files(), o);
   app::start(moonraker);
   app::wait_ready(moonraker);

@@ -649,6 +649,9 @@ void PrintStatusPanel::consume(json &j) {
     if (!running) {
       background();
       reset();
+      if (was_running && Nav::get().active() == Nav::PRINT) {
+        Nav::get().activate(Nav::HOME);
+      }
     } else {
       if (!file_loaded && printfile.is_null()) {
         reset();
@@ -888,7 +891,7 @@ void PrintStatusPanel::handle_callback(lv_event_t *event) {
     resume_btn.disable();
     ws.send_jsonrpc("printer.print.resume");
   } else if (btn == cancel_btn.get_container()) {
-    // The Print tab goes back to the file list when Klipper reports it.
+    // Возвращаемся на главный экран после подтверждения отмены от Klipper.
     ws.send_jsonrpc("printer.print.cancel");
   } else if (btn == retract_btn.get_container()) {
     retract_panel.foreground();

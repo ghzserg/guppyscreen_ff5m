@@ -352,15 +352,16 @@ void PrintPanel::handle_print_callback(lv_event_t *event) {
 
       json fname_input = {{"filename", cur_file->full_path }};
       ws.gcode_script("ZCONTROL_ON");
-      // One print per tap: enabled again when Klipper reports an idle state
-      // (consume) or the start fails. The print status shows when Klipper
-      // reports printing.
+      // Переходим на экран печати после успешного ответа, не ожидая статуса Klipper.
       print_btn.disable();
       ws.send_jsonrpc("printer.print.start", fname_input, [this](json &d) {
+        std::lock_guard<std::mutex> lock(lv_lock);
         if (d.contains("error")) {
           spdlog::warn("print start failed: {}", d["error"].dump());
-          std::lock_guard<std::mutex> lock(lv_lock);
           print_btn.enable();
+        } else if (d.contains("result") && Nav::get().active() == Nav::PRINT &&
+                   !State::print_pause_active()) {
+          print_status.show_status();
         }
       });
 
